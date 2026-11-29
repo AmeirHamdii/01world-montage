@@ -109,6 +109,7 @@ def main(argv=None):
     ly.add_argument("--photos", required=True, nargs="+", help="photo files or a folder"); ly.add_argument("-o", "--out", required=True)
     ly.add_argument("--size", default="720x720", metavar="WxH"); ly.add_argument("--fps", type=int, default=24)
     ly.add_argument("--bpm", type=float, help="set the tempo instead of detecting it"); ly.add_argument("--handle", default="@01worldagency")
+    ly.add_argument("--sfx", action="store_true", help="add sound effects: pop on each phrase, riser + whoosh + thump on scene changes, stinger on the outro (bundled CC0 set, built-in sounds as fallback)"); ly.add_argument("--sfx-dir", help="folder of your own sound effects (roles found from file and folder names); implies --sfx"); ly.add_argument("--sfx-db", type=float, default=-3.0)
     ly.add_argument("--scene-beats", type=int, default=4); ly.add_argument("--intro-beats", type=int, default=0); ly.add_argument("--seed", type=int, default=3)
     jn = sub.add_parser("join", help="join several clips into one video with per-clip trim and transitions")
     jn.add_argument("-o", "--out", required=True)
@@ -273,7 +274,7 @@ def main(argv=None):
     elif a.cmd == "lyric":
         from . import lyric as _ly
         _p(_ly.lyric(a.audio, a.lyrics, a.photos, a.out, size=tuple(int(x) for x in a.size.lower().split("x")), fps=a.fps, bpm=a.bpm, handle=a.handle,
-                     scene_beats=a.scene_beats, intro_beats=a.intro_beats, seed=a.seed))
+                     scene_beats=a.scene_beats, intro_beats=a.intro_beats, seed=a.seed, sfx=a.sfx, sfx_dir=a.sfx_dir, sfx_db=a.sfx_db))
     elif a.cmd == "join":
         from . import join as _j
         try:

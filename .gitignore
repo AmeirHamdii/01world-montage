@@ -8,3 +8,7 @@ __pycache__/
 *.mp4
 !examples/*.mp4
 build/
+
+# local sound libraries (licence: finished videos only, never commit)
+assets/sfx-local/
+sfx-local/

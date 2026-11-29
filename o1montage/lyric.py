@@ -144,7 +144,7 @@ def plan(lyrics, beats, scene_beats=4, intro_beats=0):
 
 
 def lyric(audio_path, lyrics_file, photos, out, size=(720, 720), fps=24, bpm=None, handle="@01worldagency",
-          scene_beats=4, intro_beats=0, seed=3, progress=None, music_db=0.0):
+          scene_beats=4, intro_beats=0, seed=3, progress=None, music_db=0.0, sfx=False, sfx_dir=None, sfx_db=-3.0):
     prog = progress or Progress()
     Path(out).parent.mkdir(parents=True, exist_ok=True)
     rng = np.random.default_rng(seed)
@@ -209,10 +209,27 @@ def lyric(audio_path, lyrics_file, photos, out, size=(720, 720), fps=24, bpm=Non
     # audio: cut/pad the song to the video length with a short fade-out, then mux
     n = int(total * A.SR); mono_a = A.fit(A.to_stereo(a), n) if hasattr(A, "fit") else a[:n]
     fade = int(0.4 * A.SR); mono_a = mono_a.copy(); mono_a[-fade:] *= np.linspace(1, 0, fade)[:, None]
+    sfx_log = None
+    if sfx or sfx_dir:
+        from .sfx import SfxBank
+        bank = SfxBank(sfx_dir); ev_list = []; used = []
+        first = {}
+        for e in pl["events"]:
+            first.setdefault(e["scene"], e["t"])
+        for i, e in enumerate(pl["events"]):
+            g = sfx_db
+            snd, nm = bank.get("pop"); ev_list.append((e["t"], snd, g - 13)); used.append(("pop", nm))
+            if first[e["scene"]] == e["t"] and e["scene"] > 0:          # scene change: riser ends on it, whoosh just before, thump on it
+                r, nr = bank.get("riser"); ev_list.append((max(0.0, e["t"] - len(r) / A.SR), r, g - 13)); used.append(("riser", nr))
+                w, nw = bank.get("whoosh"); ev_list.append((max(0.0, e["t"] - 0.06), w, g - 11)); used.append(("whoosh", nw))
+                th, nt = bank.get("thump"); ev_list.append((e["t"], th, g - 10)); used.append(("thump", nt))
+        st, ns = bank.get("stinger"); ev_list.append((pl["t_outro"], st, g - 10)); used.append(("stinger", ns))
+        mono_a = A.mix_tracks(total, music=mono_a, sfx_events=ev_list, music_db=0.0, duck=False)
+        sfx_log = {"events": len(ev_list), "library": bank.used(), "files_used": sorted({n for _, n in used})}
     wav = Path(out).with_suffix(".wav"); A.save_wav(wav, mono_a * (10 ** (music_db / 20)))
     A.loudnorm_mux(tmp, wav, out)
     for p in (tmp, wav):
         try: p.unlink()
         except OSError: pass
     return {"out": str(out), "duration": round(total, 2), "bpm": round(est, 1), "phrases": len(lyrics), "scenes": n_scenes,
-            "beats_used": len(pl["events"]), "period_s": round(pl["period"], 3), "first_beat_s": round(pl["t_first"], 2)}
+            "beats_used": len(pl["events"]), "sfx": sfx_log, "period_s": round(pl["period"], 3), "first_beat_s": round(pl["t_first"], 2)}

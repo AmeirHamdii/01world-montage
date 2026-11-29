@@ -1,3 +1,18 @@
+# v0.22.1
+
+## English
+- `lyric --sfx` / `--sfx-dir`: sound effects for the lyric preset. Pop on each phrase, riser + whoosh + thump on scene changes, stinger on the outro, silent breather beat. Bundled CC0 set (54 Kenney sounds, `assets/sfx/`), built-in fallback, or your own folder. Off by default.
+- Proven: with a silent song the output has sound only from the effects: a pop on every phrase beat, louder hits on scene changes, silence on the breather beat (test + measured RMS). Repo test fails if a non-CC0 sound is added.
+- Fix: the output folder is now created if missing (was an ugly ffmpeg error).
+- Limits (honest): the Kenney set has no real whoosh or riser (clicks, laser sweeps, doors, jingles), so the effect sound is simple. Better sounds go in `--sfx-dir` locally, never in the repo.
+
+## العربية
+- `lyric --sfx` و`--sfx-dir`: مؤثرات صوتية للبريسيت. بوب على كل عبارة، رايزر وووش وثمب عند تغيير المشهد، وستينجر في الختام، وبيت التنفس صامت. مجموعة CC0 مدمجة (54 صوت من Kenney)، أو أصوات مدمجة، أو فولدرك. مقفول افتراضيا.
+- اتجرّب: مع أغنية صامتة الصوت الناتج من المؤثرات بس: بوب على كل بيت عبارة وضربات أعلى عند تغيير المشهد وصمت عند التنفس. اختبار بيفشل لو اتحط صوت مش CC0 في الريبو.
+- إصلاح: فولدر الإخراج بيتعمل لو مش موجود.
+- حدود: مجموعة Kenney مفيهاش ووش ورايزر حقيقيين، فالصوت بسيط. الأصوات الأحسن تتحط في `--sfx-dir` على جهازك بس، مش في الريبو.
+
+---
 # v0.22.0
 
 ## English

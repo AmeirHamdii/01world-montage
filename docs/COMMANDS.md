@@ -1,4 +1,4 @@
-# Command reference (v0.22.0)
+# Command reference (v0.22.1)
 
 Generated from the program itself by `scripts/gen_commands.py`. Every command: `python -m o1montage <command> --help` (Windows: `.\01world-montage.cmd <command> --help`).
 
@@ -398,7 +398,8 @@ options:
 ```
 usage: 01world-montage lyric [-h] --lyrics LYRICS --photos PHOTOS [PHOTOS ...]
                              -o OUT [--size WxH] [--fps FPS] [--bpm BPM]
-                             [--handle HANDLE] [--scene-beats SCENE_BEATS]
+                             [--handle HANDLE] [--sfx] [--sfx-dir SFX_DIR]
+                             [--sfx-db SFX_DB] [--scene-beats SCENE_BEATS]
                              [--intro-beats INTRO_BEATS] [--seed SEED]
                              audio
 
@@ -416,6 +417,12 @@ options:
   --fps FPS
   --bpm BPM             set the tempo instead of detecting it
   --handle HANDLE
+  --sfx                 add sound effects: pop on each phrase, riser + whoosh
+                        + thump on scene changes, stinger on the outro
+                        (bundled CC0 set, built-in sounds as fallback)
+  --sfx-dir SFX_DIR     folder of your own sound effects (roles found from
+                        file and folder names); implies --sfx
+  --sfx-db SFX_DB
   --scene-beats SCENE_BEATS
   --intro-beats INTRO_BEATS
   --seed SEED

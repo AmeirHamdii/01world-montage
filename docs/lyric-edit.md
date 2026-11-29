@@ -13,3 +13,9 @@ python -m o1montage lyric song.mp3 --lyrics lyrics.txt --photos photos/ -o out.m
 - Max two fonts: Noto Kufi Arabic Black and Aref Ruqaa.
 - The result prints bpm, beats used, duration. Check the file with `verify`.
 - Limits (honest): v1 has no cutout outline (photos are masked shapes, not the person), no emoji shower, no star overlay, no notification or wiki cards. Beat detection is automatic and can be off on weak songs: pass `--bpm`. Songs you do not own are for private study only.
+
+## Sound effects (optional)
+`--sfx` adds: a pop on every phrase, then on each scene change a riser that ends on the change, a whoosh just before it and a thump on it, and a stinger on the outro. The breather beat stays silent. Off by default.
+- Default set: 54 CC0 sounds from Kenney, bundled in `assets/sfx/` (free for any use). Built-in procedural sounds fill any role with no file.
+- Your own library: `--sfx-dir folder/`. Roles come from file and folder names (`whoosh`, `swoosh`, `click`, `pop`, `thump`, `impact`, `riser`, `jingle`, `stinger`). `--sfx-db` sets the level (default -3).
+- Licence rule: only CC0 sounds belong in this repo. Sounds that allow use inside finished videos only (for example Mixkit) must stay on your machine and be passed with `--sfx-dir`. Never commit them.

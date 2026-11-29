@@ -838,3 +838,31 @@ def test_encode_frames_creates_output_folder(tmp_path):
     out = tmp_path / "new" / "deeper" / "x.mp4"
     engine.encode_frames(lambda t: np.zeros((64, 64, 3), np.uint8), 0.5, 64, 64, 12, out, engine.Progress())
     assert out.exists() and out.stat().st_size > 0
+
+
+def test_lyric_sfx_lands_on_beats_and_repo_has_only_cc0(tmp_path):
+    import cv2, subprocess, numpy as np
+    from pathlib import Path
+    from o1montage import lyric, audio as A, sfx
+    root = Path(__file__).resolve().parent.parent
+    names = [p.name for p in (root / "assets" / "sfx").iterdir()]
+    assert all(n.startswith("KN__") or n.lower().endswith((".txt", ".md")) for n in names), "only CC0 (KN__) sounds may be in the repo"
+    assert not any(n.startswith("MK__") for n in names)
+    bank = sfx.SfxBank()
+    assert all(bank.files[r] for r in ("whoosh", "pop", "thump", "riser", "stinger"))
+    assert not any("footstep" in p.name for p in bank.files["thump"])           # pack name must not decide the role
+    empty = tmp_path / "empty"; empty.mkdir()
+    snd, nm = sfx.SfxBank(empty).get("whoosh"); assert nm.startswith("builtin:") and len(snd) > 0   # no files: built-in fallback
+    wav = tmp_path / "silent.wav"; A.save_wav(wav, np.zeros((int(10 * A.SR), 2), np.float32))
+    ph = tmp_path / "ph"; ph.mkdir(); cv2.imwrite(str(ph / "a.jpg"), np.full((200, 300, 3), 120, np.uint8))
+    txt = tmp_path / "l.txt"; txt.write_text("خط واحد\nفكرة جديدة\nابدأ دلوقتي\nاحكيلنا\n", encoding="utf-8")
+    out = tmp_path / "o.mp4"
+    r = lyric.lyric(wav, txt, ph, out, size=(180, 180), fps=12, bpm=112, scene_beats=2, sfx=True, sfx_db=0)   # silent song: any sound is an sfx
+    assert r["sfx"]["events"] >= 4 + 3
+    wv = tmp_path / "o.wav"; subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(out), "-ar", "44100", "-ac", "1", str(wv)], check=True)
+    a = A.load_audio(wv, mono=True); P, t0 = r["period_s"], r["first_beat_s"]
+    rms = lambda t: float(np.sqrt((a[int(t * A.SR):int((t + 0.08) * A.SR)] ** 2).mean()))
+    assert all(rms(t0 + k * P) > 0.005 for k in range(4))                        # a pop on every phrase beat
+    assert rms(t0 + 4 * P) < 0.001                                               # breather beat is silent
+    plain = lyric.lyric(wav, txt, ph, tmp_path / "p.mp4", size=(180, 180), fps=12, bpm=112, scene_beats=2)
+    assert plain["sfx"] is None                                                  # off by default

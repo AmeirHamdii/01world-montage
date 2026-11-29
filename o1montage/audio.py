@@ -296,7 +296,7 @@ def mix_tracks(total_dur, voice=None, music=None, sfx_events=(), music_db=-14, d
             m = m * duck_envelope(fit(to_stereo(voice), n).mean(axis=1), sr)[:, None]
         mix += m
     for t, name, gdb in sfx_events:
-        s = to_stereo(get_sfx(name)) * 10 ** (gdb / 20)
+        s = to_stereo(name if isinstance(name, np.ndarray) else get_sfx(name)) * 10 ** (gdb / 20)   # name: built-in sfx key or a ready array
         i = int(max(0, t) * sr)
         if i >= n:
             continue
