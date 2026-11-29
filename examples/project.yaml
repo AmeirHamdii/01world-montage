@@ -1,0 +1,15 @@
+# 01world-montage reel --config examples/project.yaml raw.mp4
+# Any parameter from `01world-montage params` can go here. Command-line flags win over this file.
+style: hormozi
+lang: ar
+pacing: fast            # relaxed | balanced | fast | hyper
+zoom_style: smooth      # smooth | punchy | cinematic | dynamic | none
+transitions: clean      # mixed | smooth | energetic | clean | cut
+quality: high           # draft | standard | high
+music: chill
+music_db: -18
+hook: "عنوان الريل"
+cta: "تابعنا"
+# no_zoom: true
+# no_zoom_ranges: [[3, 6], [10, 12]]
+# transcript: "النص الصحيح بالظبط"

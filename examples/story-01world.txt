@@ -1,0 +1,5 @@
+# one scene per line. optional: add a visual after a tab-less pipe in YAML mode (see docs/script-format.md)
+إحنا في ٠١ وورلد شركة تسويق وبرمجة بالذكاء الاصطناعي.
+بنساعد المشاريع تكبر بإعلانات ذكية، ومواقع سريعة، وتصميم يفرق.
+نتايجنا؟ زيادة ٣٠ في المية في التفاعل خلال شهر واحد.
+تعالى نبني فكرتك سوا.

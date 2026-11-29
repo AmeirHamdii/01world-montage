@@ -1,0 +1,16 @@
+# 01 World brand kit. Edit freely; every style and card reads this.
+name: "01 World"
+handle: "@01worldagency"
+ink: "#071C22"
+petrol: "#0B4F5C"
+sand: "#E3CFA8"
+coral: "#FF6B5B"
+mint: "#7FE3C4"
+white: "#FFFFFF"
+yellow: "#FFD43B"
+
+# edit looks (all optional; CLI flags override)
+pacing: balanced        # relaxed | balanced | fast | hyper
+zoom_style: punchy      # smooth | punchy | cinematic | dynamic | none
+transitions: mixed      # mixed | smooth | energetic | clean | cut
+quality: standard       # draft | standard | high

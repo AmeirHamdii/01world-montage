@@ -1,0 +1,7 @@
+Noto Kufi Arabic, Noto Sans Arabic and Noto Naskh Arabic are
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/arabic).
+Licensed under the SIL Open Font License, Version 1.1.
+https://openfontlicense.org
+
+Added in v0.9.0 (SIL Open Font License 1.1, from the Google Fonts repository): Amiri, Tajawal, Lalezar, Aref Ruqaa,
+Katibeh, Rakkas, Harmattan, Scheherazade New. Each remains under its own authors' copyright and the OFL.
