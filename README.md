@@ -19,7 +19,7 @@ Free tools only (ffmpeg, Python, Pillow, OpenCV, faster-whisper, edge-tts, Media
 | macOS | Not tested. Expected to work (same Python packages). |
 | Windows | **Not tested on a real Windows machine yet.** The installer and the guide ([docs/windows.md](docs/windows.md)) were written and reviewed, not run. If a step fails, open an issue with the red `FAILED` line. |
 | Blender 3D scenes (`blender`, `--template human`) | Optional and experimental. Needs Blender (free). The realistic human is work in progress. |
-| Licence | See the LICENSE file if present. If there is none, ask the owner before reusing the code. |
+| Licence | MIT for the code ([LICENSE](LICENSE)). Bundled sounds are CC0 (Kenney), fonts are SIL OFL. |
 
 Free tools only. Nothing is uploaded anywhere: everything runs on your machine.
 

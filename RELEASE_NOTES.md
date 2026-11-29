@@ -1,3 +1,12 @@
+# v0.22.2
+
+## English
+- Added the MIT licence (code). Bundled sounds stay CC0 (Kenney), fonts stay SIL OFL. README updated. No code changes.
+
+## العربية
+- أضفنا رخصة MIT للكود. الأصوات المدمجة لسه CC0 (Kenney) والخطوط SIL OFL. تحديث الـREADME. مفيش تغيير في الكود.
+
+---
 # v0.22.1
 
 ## English
