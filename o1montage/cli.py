@@ -111,6 +111,16 @@ def main(argv=None):
     ly.add_argument("--bpm", type=float, help="set the tempo instead of detecting it"); ly.add_argument("--handle", default="@01worldagency")
     ly.add_argument("--sfx", action="store_true", help="add sound effects: pop on each phrase, riser + whoosh + thump on scene changes, stinger on the outro (bundled CC0 set, built-in sounds as fallback)"); ly.add_argument("--sfx-dir", help="folder of your own sound effects (roles found from file and folder names); implies --sfx"); ly.add_argument("--sfx-db", type=float, default=-3.0)
     ly.add_argument("--scene-beats", type=int, default=4); ly.add_argument("--intro-beats", type=int, default=0); ly.add_argument("--seed", type=int, default=3)
+    st = sub.add_parser("studio", help="layered scene builder: 2-8 layers in depth, virtual camera moves, fog/light/grain, export presets, bumper and watermark")
+    st.add_argument("-o", "--out"); st.add_argument("--spec", help="scene file (YAML or JSON)"); st.add_argument("--layers", nargs="+", help="images: the first is the background, the rest go from far to near")
+    st.add_argument("--demo", action="store_true", help="use the built-in synthetic demo layers"); st.add_argument("--list", action="store_true", help="list cameras and export presets")
+    st.add_argument("--camera", help="camera move (see --list)"); st.add_argument("--strength", type=float, help="camera strength, default 1"); st.add_argument("--size", help="vertical, square, wide, preview or WxH")
+    st.add_argument("--duration", type=float); st.add_argument("--fps", type=int); st.add_argument("--seed", type=int)
+    st.add_argument("--snap-at", type=float, help="seconds: layers fly in scattered and snap into place at this time")
+    st.add_argument("--fog", type=float); st.add_argument("--light", type=float); st.add_argument("--grain", type=float); st.add_argument("--vignette", type=float)
+    st.add_argument("--watermark", help="PNG with alpha"); st.add_argument("--wm-pos", default="br", choices=["tl", "tr", "bl", "br"]); st.add_argument("--wm-opacity", type=float, default=0.85)
+    st.add_argument("--bumper", help="image or video appended at the end (the bumper slot)"); st.add_argument("--bumper-sec", type=float, default=1.5)
+    st.add_argument("--still", type=float, help="write one PNG of this second instead of a video")
     jn = sub.add_parser("join", help="join several clips into one video with per-clip trim and transitions")
     jn.add_argument("-o", "--out", required=True)
     jn.add_argument("--clip", action="append", required=True, metavar="PATH[|A-B][|TRANSITION[:SEC]]", help="a clip, in order. Optional trim A-B seconds and the transition into this clip. Repeat")
@@ -275,6 +285,43 @@ def main(argv=None):
         from . import lyric as _ly
         _p(_ly.lyric(a.audio, a.lyrics, a.photos, a.out, size=tuple(int(x) for x in a.size.lower().split("x")), fps=a.fps, bpm=a.bpm, handle=a.handle,
                      scene_beats=a.scene_beats, intro_beats=a.intro_beats, seed=a.seed, sfx=a.sfx, sfx_dir=a.sfx_dir, sfx_db=a.sfx_db))
+    elif a.cmd == "studio":
+        from . import studio as _st
+        if a.list:
+            print("cameras: " + ", ".join(_st.CAMERAS)); print("sizes: " + ", ".join(f"{k}={v[0]}x{v[1]}" for k, v in _st.PRESETS.items()) + ", or WxH"); sys.exit(0)
+        if not a.out:
+            sys.exit("error: -o/--out is required")
+        try:
+            if a.spec:
+                spec = _st.load_spec(a.spec)
+                if not spec.get("layers") and a.demo:
+                    import tempfile
+                    spec = {**spec, **{k: v for k, v in _st.demo_layers(tempfile.mkdtemp(prefix="o1studio-"), _st.parse_size(a.size or spec.get("size"))).items() if k == "layers" or k not in spec}}
+            elif a.layers:
+                spec = _st.auto_spec(a.layers)
+            elif a.demo:
+                import tempfile
+                spec = _st.demo_layers(tempfile.mkdtemp(prefix="o1studio-"), _st.parse_size(a.size))
+            else:
+                sys.exit("error: give --spec, --layers or --demo")
+            for k, v in (("camera", a.camera), ("camera_strength", a.strength), ("size", a.size), ("duration", a.duration), ("fps", a.fps), ("seed", a.seed)):
+                if v is not None:
+                    spec[k] = v
+            if a.snap_at is not None:
+                spec["snap"] = {**(spec.get("snap") or {}), "at": a.snap_at}
+            at = dict(spec.get("atmosphere") or {})
+            for k, v in (("fog", a.fog), ("light", a.light), ("grain", a.grain), ("vignette", a.vignette)):
+                if v is not None:
+                    at[k] = v
+            if at:
+                spec["atmosphere"] = at
+            if a.watermark:
+                spec["watermark"] = {"image": a.watermark, "pos": a.wm_pos, "opacity": a.wm_opacity}
+            if a.bumper:
+                spec["bumper"] = {"file": a.bumper, "seconds": a.bumper_sec}
+            _p(_st.studio(spec, a.out, still=a.still))
+        except (ValueError, FileNotFoundError, KeyError) as e:
+            sys.exit(f"error: {e}")
     elif a.cmd == "join":
         from . import join as _j
         try:

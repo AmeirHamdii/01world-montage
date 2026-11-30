@@ -1,4 +1,4 @@
-# Command reference (v0.22.2)
+# Command reference (v0.23.0)
 
 Generated from the program itself by `scripts/gen_commands.py`. Every command: `python -m o1montage <command> --help` (Windows: `.\01world-montage.cmd <command> --help`).
 
@@ -17,6 +17,7 @@ Generated from the program itself by `scripts/gen_commands.py`. Every command: `
 | `edit` | cut, keep, reorder, speed, reverse or freeze parts of a finished video (captions stay as they are) |
 | `verify` | check a finished render against what you expect (duration, size, fps, audio, loudness, file size); unreadable values fail as not_measured |
 | `lyric` | lyric-edit preset: beat-grid lyric video from a reviewed lyric file, photos and a song (candy style) |
+| `studio` | layered scene builder: 2-8 layers in depth, virtual camera moves, fog/light/grain, export presets, bumper and watermark |
 | `join` | join several clips into one video with per-clip trim and transitions |
 | `before-after` | wipe from one video to another (e.g. clay layout to finished render) |
 | `blender` | 3D scenes with Blender (free, headless): 3D title with camera move, more templates coming |
@@ -426,6 +427,50 @@ options:
   --scene-beats SCENE_BEATS
   --intro-beats INTRO_BEATS
   --seed SEED
+```
+
+## studio
+
+```
+usage: 01world-montage studio [-h] [-o OUT] [--spec SPEC]
+                              [--layers LAYERS [LAYERS ...]] [--demo] [--list]
+                              [--camera CAMERA] [--strength STRENGTH]
+                              [--size SIZE] [--duration DURATION] [--fps FPS]
+                              [--seed SEED] [--snap-at SNAP_AT] [--fog FOG]
+                              [--light LIGHT] [--grain GRAIN]
+                              [--vignette VIGNETTE] [--watermark WATERMARK]
+                              [--wm-pos {tl,tr,bl,br}]
+                              [--wm-opacity WM_OPACITY] [--bumper BUMPER]
+                              [--bumper-sec BUMPER_SEC] [--still STILL]
+
+options:
+  -h, --help            show this help message and exit
+  -o OUT, --out OUT
+  --spec SPEC           scene file (YAML or JSON)
+  --layers LAYERS [LAYERS ...]
+                        images: the first is the background, the rest go from
+                        far to near
+  --demo                use the built-in synthetic demo layers
+  --list                list cameras and export presets
+  --camera CAMERA       camera move (see --list)
+  --strength STRENGTH   camera strength, default 1
+  --size SIZE           vertical, square, wide, preview or WxH
+  --duration DURATION
+  --fps FPS
+  --seed SEED
+  --snap-at SNAP_AT     seconds: layers fly in scattered and snap into place
+                        at this time
+  --fog FOG
+  --light LIGHT
+  --grain GRAIN
+  --vignette VIGNETTE
+  --watermark WATERMARK
+                        PNG with alpha
+  --wm-pos {tl,tr,bl,br}
+  --wm-opacity WM_OPACITY
+  --bumper BUMPER       image or video appended at the end (the bumper slot)
+  --bumper-sec BUMPER_SEC
+  --still STILL         write one PNG of this second instead of a video
 ```
 
 ## join

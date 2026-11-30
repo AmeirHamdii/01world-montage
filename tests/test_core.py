@@ -866,3 +866,59 @@ def test_lyric_sfx_lands_on_beats_and_repo_has_only_cc0(tmp_path):
     assert rms(t0 + 4 * P) < 0.001                                               # breather beat is silent
     plain = lyric.lyric(wav, txt, ph, tmp_path / "p.mp4", size=(180, 180), fps=12, bpm=112, scene_beats=2)
     assert plain["sfx"] is None                                                  # off by default
+
+
+def test_studio_scene_cameras_presets_bumper(tmp_path):
+    import numpy as np, subprocess, json, sys
+    from o1montage import studio as S
+    sp = S.demo_layers(tmp_path / "d", (270, 480)); sp.update(size=(270, 480), duration=2, fps=10)
+    base = S.Scene({**sp, "camera": "static"}).frame(0.0)
+    assert base.shape == (480, 270, 3)
+    for cam in S.CAMERAS:
+        sc = S.Scene({**sp, "camera": cam})
+        f0, f1 = sc.frame(0.0), sc.frame(1.99)
+        assert f0.dtype == np.uint8 and f1.shape == base.shape
+        if cam in ("dolly-in", "dolly-out", "push-through"):
+            assert np.array_equal(f0, base), cam + ": the first frame must look as authored"
+        if cam != "static":
+            assert np.abs(f1.astype(int) - f0).mean() > 0.3, cam + ": the camera must move"
+        assert np.array_equal(f1, S.Scene({**sp, "camera": cam}).frame(1.99)), cam + ": deterministic"
+    # parallax: near layer moves more than far layer under a lateral track
+    sc = S.Scene({**sp, "camera": "lateral-track", "layers": [sp["layers"][0], {**sp["layers"][3], "z": 0.0}, {**sp["layers"][2], "z": 0.9, "x": 0.3, "y": -0.3}], "atmosphere": {}})
+    assert not np.array_equal(sc.frame(0.0), sc.frame(1.9))
+    # snap: layers are scattered before the snap and in place after it
+    sn = S.Scene({**sp, "camera": "static", "snap": {"at": 1.0, "dur": 0.4, "flash": 0}})
+    assert np.abs(sn.frame(0.2).astype(int) - base).mean() > 5 and np.abs(sn.frame(1.7).astype(int) - base).mean() < 1.5
+    # export presets
+    assert S.parse_size("square") == (1080, 1080) and S.parse_size("wide") == (1920, 1080) and S.parse_size("vertical") == (1080, 1920) and S.parse_size("300x200") == (300, 200)
+    try:
+        S.parse_size("huge"); assert False
+    except ValueError:
+        pass
+    # bumper + watermark
+    import cv2
+    wm = tmp_path / "wm.png"; cv2.imwrite(str(wm), np.dstack([np.full((20, 40, 3), 255, np.uint8), np.full((20, 40), 255, np.uint8)]))
+    bm = tmp_path / "b.png"; cv2.imwrite(str(bm), np.full((50, 50, 3), (0, 0, 255), np.uint8))
+    scb = S.Scene({**sp, "camera": "static", "watermark": {"image": str(wm), "pos": "tl", "scale": 0.2}, "bumper": {"file": str(bm), "seconds": 1, "fade": 0.2}})
+    assert abs(scb.total - 3.0) < 1e-6
+    assert scb.frame(0.5)[14:20, 14:30].min() > 200                            # watermark drawn top left
+    last = scb.frame(2.9); assert last[300:310, 100:110, 0].mean() > 200 and last[300:310, 100:110, 2].mean() < 60   # bumper (red) at the end
+    out = tmp_path / "s.mp4"
+    S.studio({**sp, "camera": "orbit"}, out)
+    r = subprocess.run([sys.executable, "-m", "o1montage", "verify", str(out), "--duration", "2", "--size", "270x480", "--fps", "10"], capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    # CLI with a spec file
+    spec = tmp_path / "scene.json"; spec.write_text(json.dumps({**sp, "camera": "crane"}))
+    o2 = tmp_path / "c.png"
+    r = subprocess.run([sys.executable, "-m", "o1montage", "studio", "--spec", str(spec), "--still", "1", "-o", str(o2)], capture_output=True, text=True)
+    assert r.returncode == 0 and o2.exists(), r.stderr
+    r = subprocess.run([sys.executable, "-m", "o1montage", "studio", "--layers", str(tmp_path / "nope.png"), "-o", str(tmp_path / "x.mp4")], capture_output=True, text=True)
+    assert r.returncode != 0 and "cannot read image" in r.stderr
+
+
+def test_studio_cli_demo_with_spec(tmp_path):
+    import subprocess, sys
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent
+    r = subprocess.run([sys.executable, "-m", "o1montage", "studio", "--demo", "--spec", str(root / "examples/studio/scene.yaml"), "--size", "300x400", "--still", "3", "-o", str(tmp_path / "d.png")], capture_output=True, text=True)
+    assert r.returncode == 0 and (tmp_path / "d.png").exists(), r.stderr

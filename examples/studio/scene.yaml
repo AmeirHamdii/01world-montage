@@ -1,0 +1,7 @@
+# Studio scene settings (no layers: the demo layers are used). Run: 01world-montage studio --demo --spec examples/studio/scene.yaml -o demo.mp4
+# Add your own: layers: [bg.jpg, {image: phone.png, z: 0.3, width: 0.4}, ...]
+size: preview
+duration: 6
+camera: snap-assemble
+snap: {at: 2.2, dur: 0.6}
+atmosphere: {fog: 0.3, light: 0.3, grain: 0.03, vignette: 0.35}
