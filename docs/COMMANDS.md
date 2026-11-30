@@ -1,4 +1,4 @@
-# Command reference (v0.26.0)
+# Command reference (v0.26.1)
 
 Generated from the program itself by `scripts/gen_commands.py`. Every command: `python -m o1montage <command> --help` (Windows: `.\01world-montage.cmd <command> --help`).
 
@@ -620,8 +620,9 @@ options:
 ## accents
 
 ```
-usage: 01world-montage accents [-h] -o OUT [--words WORDS] [--spec SPEC]
-                               [--punch PUNCH] [--stroke STROKE]
+usage: 01world-montage accents [-h] [-o OUT] [--words WORDS] [--spec SPEC]
+                               [--punch PUNCH] [--stroke STROKE] [--check]
+                               [--auto-place]
                                video
 
 positional arguments:
@@ -637,6 +638,10 @@ options:
   --punch PUNCH      word to show large when spoken (repeat). Needs --words
   --stroke STROKE    SECONDS:X,Y,W,H[:shape] hand-drawn stroke, box as
                      fractions, shape underline|circle|box|scribble (repeat)
+  --check            do not render: report items that crowd existing content
+                     (24px gap at 720 wide) or leave the 20-78% band
+  --auto-place       move colliding punch words to a free spot inside the
+                     content band when one exists
 ```
 
 ## rhythm
@@ -646,7 +651,7 @@ usage: 01world-montage rhythm [-h] --words WORDS [--total TOTAL]
                               [--hook-seconds HOOK_SECONDS]
                               [--hook-every HOOK_EVERY]
                               [--body-every BODY_EVERY] [--max-shot MAX_SHOT]
-                              [--min-shot MIN_SHOT] [--snap SNAP]
+                              [--min-shot MIN_SHOT] [--changes] [--snap SNAP]
                               [--check CHECK]
 
 options:
@@ -658,6 +663,8 @@ options:
   --body-every BODY_EVERY
   --max-shot MAX_SHOT   warn when a shot is longer than this (seconds)
   --min-shot MIN_SHOT
+  --changes             with --check: also count new on-screen elements (no
+                        hard cut) as new visuals; for animated-element reels
   --snap SNAP           how far (s) a cut may move to land on a phrase start
   --check CHECK         existing video to check: detects its cuts and warns
                         about long shots and cuts off phrase starts

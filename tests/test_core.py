@@ -1079,3 +1079,33 @@ def test_rhythm():
     assert not R.check([1.0, 3.0, 5.0], 6.0, None, max_shot=4.0)
     with pytest.raises(ValueError):
         R.propose([], 5)
+
+
+def _busy_video(tmp_path):
+    import cv2, numpy as np, subprocess
+    from o1montage.common import ffmpeg
+    raw = tmp_path / "raw.mp4"
+    vw = cv2.VideoWriter(str(raw), cv2.VideoWriter_fourcc(*"mp4v"), 24, (360, 640))
+    for i in range(72):
+        f = np.full((640, 360, 3), 40, np.uint8)
+        cv2.rectangle(f, (30, 200), (330, 330), (200, 200, 200), -1)      # a card in the middle, all the time
+        if i >= 60:
+            cv2.rectangle(f, (60, 450), (300, 480), (90, 200, 120), -1)    # a new element appears at 2.5 s
+        vw.write(f)
+    vw.release()
+    return raw
+
+
+def test_crowding_and_changes(tmp_path):
+    from o1montage import accents as A, rhythm as R
+    v = _busy_video(tmp_path)
+    items = A.parse_items([{"type": "punch", "at": 0.5, "text": "تجربة", "size": 0.04, "pos": [0.5, 0.40]},      # sits on the card
+                           {"type": "punch", "at": 0.5, "text": "تجربة", "size": 0.04, "pos": [0.5, 0.66]}], None)   # free area
+    rep = A.crowding(v, items)
+    assert rep[0]["problems"] and rep[0]["free_center_y"] is not None
+    assert not rep[1]["problems"]
+    rep2 = A.crowding(v, A.parse_items([{"type": "punch", "at": 0.5, "text": "تجربة", "size": 0.04, "pos": [0.5, 0.40]}], None), auto_place=True)
+    assert "moved_to" in rep2[0]
+    ch = R.detect_changes(v)
+    assert any(abs(t - 2.5) < 0.25 for t in ch) and len(ch) == 2
+    assert A.parse_items([{"type": "punch", "at": 1, "text": "عنك."}], None)[0]["text"] == "عنك"

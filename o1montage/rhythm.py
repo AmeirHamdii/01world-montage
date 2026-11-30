@@ -59,3 +59,29 @@ def check(cuts, total, words=None, max_shot=4.0, near=0.25):
             if min(abs(c - s) for s in starts) > near:
                 warns.append({"kind": "off_phrase", "t": round(c, 2), "note": f"cut is more than {near}s from a phrase start"})
     return warns
+
+
+def detect_changes(video, step=0.1, thr=1.0, min_gap=0.5):
+    """Times where something new appears on screen without a hard cut (an element enters, a card swaps): the mean frame difference
+    over `step` seconds jumps above `thr` (grey levels at 1/8 size). For reels built from animated elements instead of cuts."""
+    import cv2, numpy as np
+    cap = cv2.VideoCapture(str(video))
+    if not cap.isOpened():
+        raise FileNotFoundError(video)
+    fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
+    prev, out, n, last = None, [0.0], 0, -9.0
+    k = max(1, int(round(step * fps)))
+    while True:
+        ok, f = cap.read()
+        if not ok:
+            break
+        if n % k == 0:
+            g = cv2.resize(cv2.cvtColor(f, cv2.COLOR_BGR2GRAY), None, fx=0.125, fy=0.125, interpolation=cv2.INTER_AREA).astype(np.float32)
+            if prev is not None:
+                d = float(np.abs(g - prev).mean())
+                if d > thr and n / fps - last >= min_gap:
+                    out.append(round(n / fps, 2)); last = n / fps
+            prev = g
+        n += 1
+    cap.release()
+    return out

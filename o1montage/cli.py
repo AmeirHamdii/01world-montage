@@ -149,14 +149,17 @@ def main(argv=None):
     bl.add_argument("--depth", type=float, default=1.3, help="extrusion depth (title width = 6)")
     bl.add_argument("--transparent", action="store_true", help="also keep PNG frames with alpha in OUT_frames/")
     ac = sub.add_parser("accents", help="keyword punch and hand-drawn draw-on strokes over a video, timed to spoken words (no zoom)")
-    ac.add_argument("video"); ac.add_argument("-o", "--out", required=True); ac.add_argument("--words", help="word timings: JSON [{w,start,end}] or lines 'start end word'")
+    ac.add_argument("video"); ac.add_argument("-o", "--out"); ac.add_argument("--words", help="word timings: JSON [{w,start,end}] or lines 'start end word'")
     ac.add_argument("--spec", help="YAML/JSON file with items: [{type: punch|stroke, word|at, ...}]")
     ac.add_argument("--punch", action="append", default=[], help="word to show large when spoken (repeat). Needs --words")
     ac.add_argument("--stroke", action="append", default=[], help="SECONDS:X,Y,W,H[:shape] hand-drawn stroke, box as fractions, shape underline|circle|box|scribble (repeat)")
+    ac.add_argument("--check", action="store_true", help="do not render: report items that crowd existing content (24px gap at 720 wide) or leave the 20-78%% band")
+    ac.add_argument("--auto-place", action="store_true", help="move colliding punch words to a free spot inside the content band when one exists")
     rh = sub.add_parser("rhythm", help="propose cut points on phrase starts from word timings; warn about shots that run too long")
     rh.add_argument("--words", required=True); rh.add_argument("--total", type=float, help="video length in seconds (default: end of last word)")
     rh.add_argument("--hook-seconds", type=float, default=6.0); rh.add_argument("--hook-every", type=float, default=1.5); rh.add_argument("--body-every", type=float, default=3.0)
     rh.add_argument("--max-shot", type=float, default=4.0, help="warn when a shot is longer than this (seconds)"); rh.add_argument("--min-shot", type=float, default=0.9)
+    rh.add_argument("--changes", action="store_true", help="with --check: also count new on-screen elements (no hard cut) as new visuals; for animated-element reels")
     rh.add_argument("--snap", type=float, default=0.6, help="how far (s) a cut may move to land on a phrase start"); rh.add_argument("--check", help="existing video to check: detects its cuts and warns about long shots and cuts off phrase starts")
     tt = sub.add_parser("track-text", help="text stuck to the scene: follows camera motion, optional behind the person, optional 3D title")
     tt.add_argument("video"); tt.add_argument("--text", required=True, help="title; | = new line"); tt.add_argument("-o", "--out", required=True)
@@ -394,6 +397,8 @@ def main(argv=None):
     elif a.cmd == "accents":
         from . import accents as _ac
         try:
+            if not a.out and not a.check:
+                raise ValueError("-o/--out is required (or use --check)")
             words = _ac.load_words(a.words) if a.words else None
             items = []
             if a.spec:
@@ -404,6 +409,14 @@ def main(argv=None):
             for sx in a.stroke:
                 parts = sx.split(":")
                 items.append({"type": "stroke", "at": float(parts[0]), "box": [float(v) for v in parts[1].split(",")], **({"shape": parts[2]} if len(parts) > 2 else {})})
+            if a.check or a.auto_place:
+                parsed = _ac.parse_items(items, words)
+                rep = _ac.crowding(a.video, parsed, words, auto_place=a.auto_place)
+                if a.check:
+                    _p(rep); sys.exit(0)
+                items = parsed
+                for it in items:
+                    it["type"] = it["kind"]
             _p(_ac.apply(a.video, a.out, items, words))
         except (ValueError, FileNotFoundError, RuntimeError, IndexError) as e:
             sys.exit(f"error: {e}")
@@ -415,6 +428,9 @@ def main(argv=None):
             res = {"cuts": _rh.propose(words, total, a.hook_seconds, a.hook_every, a.body_every, a.max_shot, a.min_shot, a.snap)}
             if a.check:
                 existing = _rh.detect_cuts(a.check)
+                if a.changes:
+                    res["visual_changes"] = _rh.detect_changes(a.check)
+                    existing = sorted(set(existing) | set(res["visual_changes"]))
                 res["existing_cuts"] = existing
                 res["warnings"] = _rh.check(existing, total, words, a.max_shot)
             _p(res)

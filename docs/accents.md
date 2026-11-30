@@ -22,3 +22,11 @@ Where they come from: `edit`/`reel` already produce them (from your reviewed tra
 01world-montage rhythm --words words.json --check reel.mp4      # also warn about the existing cuts of a video
 ```
 Cuts land every `--hook-every` s (default 1.5) for the first `--hook-seconds` (6), then every `--body-every` (3). Each cut moves to a phrase start within `--snap` s (0.6) of its target; if none, it lands on a word start and is marked `mid_phrase`. `--check` detects the cuts of a rendered video and warns about shots longer than `--max-shot` (4 s) and cuts far from any phrase start. It proposes; it never edits your video.
+
+## Crowding check (calibrated on a real 720x1280 reel)
+```
+01world-montage accents reel.mp4 --words w.json --spec a.yaml --check          # report only, nothing rendered
+01world-montage accents reel.mp4 --words w.json --spec a.yaml --auto-place -o out.mp4
+```
+Looks at what is already on screen during each item and reports: closer than 24 px (at 720 wide, scaled for other sizes) to existing content, or outside the 20% to 78% content band. With `--auto-place` a colliding punch word moves to a free spot inside the band when there is one; if none exists it stays put and is reported (`free_center_y: null`). Strokes are never moved: they are meant to touch what they mark. Real numbers: on a dense card reel a punch plate needs `size` 0.04 (about 107 px tall at 720x1280) to fit at all, and often there is no free slot, so put punch words where the layout leaves room or let them replace a caption.
+`rhythm --check reel.mp4 --changes` counts new on-screen elements as new visuals, for reels built from animated elements instead of hard cuts.

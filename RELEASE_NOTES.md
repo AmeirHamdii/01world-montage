@@ -1,3 +1,13 @@
+# v0.26.1
+
+## English
+- `accents --check` and `--auto-place`: report items closer than 24 px (at 720 wide) to existing content or outside the 20-78% band; colliding punch words can move to a free spot. `rhythm --check --changes` counts new on-screen elements as new visuals. Punch plate now hugs the word (it was too tall) and strips trailing punctuation from the spoken word. Calibrated on a real 22.8 s Arabic reel.
+
+## العربية
+- `accents --check` و`--auto-place`: بيبلّغ عن أي عنصر أقرب من 24 بكسل (على عرض 720) لمحتوى موجود أو برة نطاق 20-78%، وكلمة الـpunch المتصادمة ممكن تتنقل لمكان فاضي. و`rhythm --check --changes` بيحسب العنصر الجديد على الشاشة مشهد جديد. لوحة الكلمة بقت تلزق في الكلمة (كانت طويلة) وبتشيل علامات الترقيم من الكلمة. اتظبط على ريل عربي حقيقي 22.8 ثانية.
+
+---
+
 # v0.26.0
 
 ## English

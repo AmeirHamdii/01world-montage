@@ -75,7 +75,7 @@ def parse_items(items, words):
         s, e, w = _anchor(it, words)
         d = dict(it, kind=kind, start=s + float(it.get("delay", 0)), word_end=e, spoken=w)
         if kind == "punch":
-            d["text"] = it.get("text") or w
+            d["text"] = (it.get("text") or w).strip(" .,:;!?؟،؛\"'«»()")
             if not str(d["text"]).strip():
                 raise ValueError(f"item {i + 1}: punch needs text or a spoken word")
             d["end"] = max(e + 0.15, d["start"] + float(it.get("min_dur", 0.7))) + float(it.get("hold", 0))
@@ -136,6 +136,9 @@ def draw_stroke(layer, pts, frac, color, width):
 def punch_layer(text, W, H, brand, size=0.085, max_w=0.86):
     col_t, col_p, col_c = hex2rgb(brand["sand"]), hex2rgb(brand["petrol"]), hex2rgb(brand["coral"])
     wd = T.render_word(text, brand["font_display"], int(H * size), fill=col_t, stroke=0)
+    ys, xs = np.nonzero(wd[..., 3] > 8)           # trim the font's empty padding so the plate hugs the word
+    if len(ys):
+        wd = wd[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
     ph, pw = wd.shape[0], wd.shape[1]
     padx, pady = int(H * 0.028), int(H * 0.016)
     cw, ch = pw + 2 * padx, ph + 2 * pady + int(H * 0.012)
@@ -210,3 +213,110 @@ def apply(video, out, items, words=None, brand=None):
     if p.returncode:
         raise RuntimeError("ffmpeg failed")
     return {"output": str(out), "frames": n, "items": [{"type": i["kind"], "start": round(i["start"], 2), "end": round(i["end"], 2), "word": i["spoken"]} for i in its]}
+
+
+# ---------- crowding check and auto placement ----------
+BAND = (0.20, 0.78)     # content block, as fractions of frame height
+GAP_720 = 24            # minimum gap between elements, in pixels at 720 px frame width
+
+
+def _bg(cap, n=36, scale=0.25):
+    total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+    fr = []
+    for k in range(n):
+        cap.set(cv2.CAP_PROP_POS_FRAMES, int((k + 0.5) / n * max(total - 1, 1)))
+        ok, f = cap.read()
+        if ok:
+            fr.append(cv2.resize(f, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA))
+    return np.median(np.stack(fr), 0).astype(np.int16)
+
+
+def _shapes(frame_bgr, scale):
+    """Filled outlines of anything with a clear edge (cards, pills, text blocks), so static content counts as occupied."""
+    g = cv2.GaussianBlur(cv2.cvtColor(cv2.resize(frame_bgr, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY), (3, 3), 0)
+    e = cv2.Canny(g, 25, 75)
+    e = cv2.morphologyEx(e, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)))
+    cs, _ = cv2.findContours(e, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    out = np.zeros(g.shape, np.uint8)
+    cv2.drawContours(out, cs, -1, 1, -1)
+    return out
+
+
+def occupancy(video, windows, thr=10, scale=0.25, gap_720=GAP_720):
+    """One mask per (t0, t1) window: pixels where the existing video has content (differs from the clip's background), grown by the gap.
+    Masks are at `scale` of the frame."""
+    cap = cv2.VideoCapture(str(video))
+    if not cap.isOpened():
+        raise FileNotFoundError(video)
+    fps = cap.get(cv2.CAP_PROP_FPS) or 30.0; W = cap.get(3)
+    bg = _bg(cap, scale=scale)
+    g = max(1, int(round(gap_720 * W / 720 * scale)))
+    ker = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * g + 1, 2 * g + 1))
+    out = []
+    for t0, t1 in windows:
+        m = np.zeros(bg.shape[:2], np.uint8)
+        t = t0
+        while t <= t1 + 1e-6:
+            cap.set(cv2.CAP_PROP_POS_FRAMES, int(t * fps))
+            ok, f = cap.read()
+            if ok:
+                d = np.abs(cv2.resize(f, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA).astype(np.int16) - bg).max(2)
+                m |= (d > thr).astype(np.uint8)
+                m |= _shapes(f, scale)      # also content that never changes (a card that is on screen the whole clip)
+            t += 0.2
+        m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+        out.append(cv2.dilate(m, ker))
+    cap.release()
+    return out
+
+
+def _bbox_px(it, W, H, brand):
+    if it["kind"] == "punch":
+        lay = punch_layer(it["text"], W, H, brand, float(it.get("size", 0.085)))
+        w, h = lay.shape[1], lay.shape[0]
+        px, py = it.get("pos", [0.5, 0.5])
+        cx, cy = _clamp(px * W, py * H, w, h, W, H)
+        return cx - w / 2, cy - h / 2, w, h
+    b = it["box"]; pad = max(5, H * float(it.get("width", 0.007))) * 1.5
+    pts = stroke_path(it.get("shape", "circle"), b, W, H, int(it.get("seed", 1)), it.get("dir", "rtl") == "rtl")
+    x0, y0, x1, y1 = pts[:, 0].min() - pad, pts[:, 1].min() - pad, pts[:, 0].max() + pad, pts[:, 1].max() + pad
+    return x0, y0, x1 - x0, y1 - y0
+
+
+def crowding(video, items, words=None, brand=None, auto_place=False):
+    """Check every item against what is already on screen. Returns a list of reports; with auto_place, punch items that
+    collide get a free vertical position inside the content band (item['pos'] updated) when one exists."""
+    brand = brand or load_brand()
+    its = parse_items(items, words) if items and "kind" not in items[0] else items
+    cap = cv2.VideoCapture(str(video)); W, H = int(cap.get(3)), int(cap.get(4)); cap.release()
+    scale = 0.25
+    masks = occupancy(video, [(i["start"], i["end"]) for i in its], scale=scale)
+    reports = []
+    for it, m in zip(its, masks):
+        x, y, w, h = _bbox_px(it, W, H, brand)
+        def hit(x_, y_):
+            a, b2 = max(0, int(y_ * scale)), min(m.shape[0], int((y_ + h) * scale) + 1)
+            c, d = max(0, int(x_ * scale)), min(m.shape[1], int((x_ + w) * scale) + 1)
+            return int(m[a:b2, c:d].sum())
+        r = {"type": it["kind"], "word": it["spoken"], "start": round(it["start"], 2), "end": round(it["end"], 2),
+             "box_px": [round(x), round(y), round(w), round(h)], "problems": []}
+        if y < BAND[0] * H - 1 or y + h > BAND[1] * H + 1:
+            r["problems"].append(f"outside the content band ({int(BAND[0] * 100)}% to {int(BAND[1] * 100)}% of height)")
+        n = hit(x, y)
+        if n and it["kind"] == "punch":
+            r["problems"].append(f"closer than {GAP_720}px (at 720 wide) to existing content")
+            free = None
+            for yy in sorted(np.arange(BAND[0] * H, BAND[1] * H - h, 6), key=lambda v: abs(v - y)):
+                if not hit(x, yy):
+                    free = yy; break
+            if free is not None:
+                r["free_center_y"] = round((free + h / 2) / H, 3)
+                if auto_place:
+                    it["pos"] = [it.get("pos", [0.5, 0.5])[0], (free + h / 2) / H]
+                    r["moved_to"] = it["pos"]
+            else:
+                r["free_center_y"] = None
+        elif n:   # strokes are meant to touch the thing they mark: report the contact, never move them
+            r["note"] = "touches existing content (expected for a stroke that marks an element)"
+        reports.append(r)
+    return reports
