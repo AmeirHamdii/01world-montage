@@ -8,7 +8,9 @@ Scene spec (dict, JSON or YAML file), every key optional except layers:
   size: vertical | square | wide | preview | "WxH"      fps: 30      duration: 6
   camera: dolly-in | dolly-out | lateral-track | push-through | orbit | crane | handheld | rack-focus | snap-assemble | pull-back-reveal | static
   camera_strength: 1.0   seed: 3   background: "#0E3A43" or an image path
-  layers: [ {image, z: 0..1, x, y (fraction of frame, from centre), width (fraction of frame width), fit: cover|width, rot, opacity, cutout} ]
+  layers: [ {image, z: 0..1, x, y (fraction of frame, from centre), width (fraction of frame width), fit: cover|width, rot, opacity, cutout,
+            enter: rise|drop|pop|slide-left|slide-right|zoom|fade, at, until, fixed, path: [{t, x, y, scale, rot, opacity}]}
+            or a text layer {text, font, size, color, stroke, width, stagger, enter, at, x, y, z, fixed} ]
   snap: {at: seconds, dur: 0.55, flash: 0.35}            (layers fly in scattered, then snap into place)
   atmosphere: {fog, fog_color, light, light_color, grain, vignette}     (all 0..1, default 0)
   watermark: {image, pos: tl|tr|bl|br, opacity, scale}   bumper: {file, seconds, fade}
@@ -120,6 +122,97 @@ def _cutout(rgba):
     return out
 
 
+ENTER_PRESETS = ["fade", "rise", "drop", "pop", "slide-left", "slide-right", "zoom"]
+KEY_FIELDS = ("x", "y", "scale", "rot", "opacity")
+
+
+def _parse_keys(path, W, H):
+    """Layer motion path: [{t, x, y, scale, rot, opacity}, ...]. x and y are frame fractions from the centre. Fields you leave out stay as they are."""
+    if not path:
+        return None
+    out = {}
+    for k in sorted(path, key=lambda k: float(k["t"])):
+        for f in KEY_FIELDS:
+            if f in k:
+                v = float(k[f]) * (W if f == "x" else H if f == "y" else 1.0)
+                out.setdefault(f, []).append((float(k["t"]), v))
+    return out
+
+
+def _key_value(pts, t):
+    if t <= pts[0][0]:
+        return pts[0][1]
+    for (t0, v0), (t1, v1) in zip(pts, pts[1:]):
+        if t <= t1:
+            return v0 + (v1 - v0) * _ease((t - t0) / max(t1 - t0, 1e-6))
+    return pts[-1][1]
+
+
+def _enter(preset, q, W, H):
+    """Enter animation at progress q (0..1): returns dx, dy, scale factor, opacity factor."""
+    e = _ease(q)
+    if preset == "rise":
+        return 0, 0.06 * H * (1 - e), 1.0, e
+    if preset == "drop":
+        return 0, -0.08 * H * (1 - e), 1.0, e
+    if preset == "pop":
+        return 0, 0, 0.6 + 0.4 * _back(q), min(q * 3, 1.0)
+    if preset == "slide-left":
+        return -0.15 * W * (1 - e), 0, 1.0, e
+    if preset == "slide-right":
+        return 0.15 * W * (1 - e), 0, 1.0, e
+    if preset == "zoom":
+        return 0, 0, 1.6 - 0.6 * e, e
+    return 0, 0, 1.0, e
+
+
+def text_layer_specs(spec, W, H):
+    """A text layer becomes one small layer per word, each with its own staggered enter animation.
+    Text comes from the scene file (a reviewed text, never raw speech-to-text). Missing glyphs are refused."""
+    from . import textfx as T, qa as Q
+    txt = str(spec["text"]).strip()
+    font = spec.get("font", "NotoKufiArabic-Black.ttf")
+    bad = Q.check_glyphs(txt, font)
+    if bad:
+        raise ValueError("these characters are missing from the font, fix the text first: " + "".join(sorted(set(bad))))
+    size = int(float(spec.get("size", 0.085)) * W)
+    color = _rgb(spec.get("color"), (255, 255, 255)).astype(int).tolist()
+    stroke = int(spec.get("stroke", 0))
+    maxw = float(spec.get("width", 0.82)) * W
+    rtl = T.is_rtl(txt)
+    words = [T.render_word(w, font, size, fill=tuple(color), stroke=stroke) for w in txt.split()]
+    gap = int(size * 0.28)
+    lines, cur, cw = [], [], 0
+    for i, im in enumerate(words):
+        if cur and cw + gap + im.shape[1] > maxw:
+            lines.append(cur); cur, cw = [], 0
+        cur.append(i); cw += im.shape[1] + (gap if len(cur) > 1 else 0)
+    if cur:
+        lines.append(cur)
+    lh = int(size * 1.45)
+    total_h = lh * len(lines)
+    ax = float(spec.get("x", 0.0)); ay = float(spec.get("y", 0.0))
+    out = []
+    en = spec.get("enter", "rise")
+    en = {"preset": en} if isinstance(en, str) else dict(en or {})
+    at = float(en.get("at", spec.get("at", 0.3))); stag = float(spec.get("stagger", 0.09))
+    for li, line in enumerate(lines):
+        widths = [words[i].shape[1] for i in line]
+        lw = sum(widths) + gap * (len(line) - 1)
+        order = list(reversed(line)) if rtl else list(line)          # Arabic reads right to left: the first word is the rightmost
+        x = -lw / 2
+        for i in order:
+            im = words[i]
+            cxw = x + im.shape[1] / 2
+            x += im.shape[1] + gap
+            cyw = -total_h / 2 + lh * li + lh / 2
+            k = line.index(i)
+            out.append({**{kk: v for kk, v in spec.items() if kk in ("z", "opacity", "rot", "until", "fixed")},
+                        "_rgba": im, "_native": True, "x": ax + cxw / W, "y": ay + cyw / H, "z": spec.get("z", 0.1),
+                        "enter": {"preset": en.get("preset", "rise"), "at": at + stag * (sum(len(l) for l in lines[:li]) + k), "dur": float(en.get("dur", 0.5))}})
+    return out
+
+
 class Layer:
     def __init__(self, spec, W, H, idx, n):
         spec = {"image": spec} if isinstance(spec, (str, Path)) else dict(spec)
@@ -129,12 +222,14 @@ class Layer:
         self.rot = float(spec.get("rot", 0.0))
         self.opacity = float(spec.get("opacity", 1.0))
         self.scale = float(spec.get("scale", 1.0))
-        rgba = _load_rgba(spec["image"])
+        rgba = spec["_rgba"] if "_rgba" in spec else _load_rgba(spec["image"])
         if spec.get("cutout"):
             rgba = _cutout(rgba)
         h, w = rgba.shape[:2]
         fit = spec.get("fit", "width")
-        if fit == "cover":
+        if spec.get("_native"):
+            k = 1.0
+        elif fit == "cover":
             # big enough to cover the frame even at the farthest depth under camera motion (margin for parallax)
             k = max(W / w, H / h) * 1.18
         else:
@@ -144,6 +239,20 @@ class Layer:
         self.pm = np.concatenate([rgba[..., :3].astype(np.float32) * a, a * 255.0], axis=2).astype(np.uint8)   # premultiplied RGBA
         self.h, self.w = self.pm.shape[:2]
         self.cache = {}
+        # timing: enter preset, show-from time, fade-out time; keyframes (x, y, scale, rot, opacity over time)
+        en = spec.get("enter")
+        if isinstance(en, str):
+            en = {"preset": en}
+        self.enter = None
+        if en or spec.get("at") is not None:
+            en = en or {}
+            pr = en.get("preset", "fade")
+            if pr not in ENTER_PRESETS:
+                raise ValueError(f"unknown enter preset '{pr}': {', '.join(ENTER_PRESETS)}")
+            self.enter = dict(preset=pr, at=float(en.get("at", spec.get("at", 0.0))), dur=float(en.get("dur", 0.5)))
+        self.fixed = bool(spec.get("fixed", False))        # fixed: ignores the camera (a title that stays put while the scene moves)
+        self.until = float(spec["until"]) if spec.get("until") is not None else None
+        self.keys = _parse_keys(spec.get("path"), W, H)
         # scatter pose for the snap-assemble intro (own seeded random per layer)
         r = np.random.RandomState(int(spec.get("seed", 11 + idx * 7)))
         self.s_dx, self.s_dy = (r.rand() - 0.5) * 0.9 * W, (r.rand() - 0.5) * 0.8 * H
@@ -176,7 +285,13 @@ class Scene:
         raw = spec.get("layers") or []
         if not raw:
             raise ValueError("the scene needs at least one layer")
-        self.layers = [Layer(s, self.W, self.H, i, len(raw)) for i, s in enumerate(raw)]
+        flat = []
+        for sp_ in raw:
+            if isinstance(sp_, dict) and "text" in sp_ and "image" not in sp_:
+                flat.extend(text_layer_specs(sp_, self.W, self.H))
+            else:
+                flat.append(sp_)
+        self.layers = [Layer(s, self.W, self.H, i, len(flat)) for i, s in enumerate(flat)]
         self.layers.sort(key=lambda l: -l.zw)           # far first
         bg = spec.get("background", "#0E3A43")
         self.bg_img = None
@@ -269,12 +384,35 @@ class Scene:
         flash = 0.0
         for i, L in enumerate(self.layers):
             den = F + L.zw - cam["z"]
-            if den < 120:
-                continue                                    # passed behind the camera
-            fade = min(max((den - 120) / 160, 0.0), 1.0)    # fade out when the camera pushes through it
-            sd = F / den
-            k = sd * (F + L.zw) / F                         # at rest k == 1: the scene looks as authored
-            px, py, rot, sc, op = cx + L.x * k - cam["x"] * sd, cy + L.y * k - cam["y"] * sd, L.rot, L.scale, L.opacity * fade
+            if L.fixed:
+                fade, sd, k = 1.0, 1.0, 1.0
+                px, py, rot, sc, op = cx + L.x, cy + L.y, L.rot, L.scale, L.opacity
+            else:
+                if den < 120:
+                    continue                                # passed behind the camera
+                fade = min(max((den - 120) / 160, 0.0), 1.0)    # fade out when the camera pushes through it
+                sd = F / den
+                k = sd * (F + L.zw) / F                     # at rest k == 1: the scene looks as authored
+                px, py, rot, sc, op = cx + L.x * k - cam["x"] * sd, cy + L.y * k - cam["y"] * sd, L.rot, L.scale, L.opacity * fade
+            if L.keys:
+                kv = {f: _key_value(p_, t) for f, p_ in L.keys.items()}
+                px += (kv["x"] - L.x) * k if "x" in kv else 0.0
+                py += (kv["y"] - L.y) * k if "y" in kv else 0.0
+                sc *= kv.get("scale", L.scale) / L.scale if "scale" in kv else 1.0
+                rot = kv.get("rot", rot)
+                op *= kv.get("opacity", L.opacity) / L.opacity if "opacity" in kv and L.opacity else 1.0
+            if L.enter:
+                q = (t - L.enter["at"]) / L.enter["dur"]
+                if q <= 0:
+                    continue
+                if q < 1:
+                    edx, edy, esc, eop = _enter(L.enter["preset"], q, W, H)
+                    px += edx * k; py += edy * k; sc *= esc; op *= eop
+            if L.until is not None:
+                if t >= L.until:
+                    continue
+                if t > L.until - 0.25:
+                    op *= (L.until - t) / 0.25
             if self.snap:
                 s0 = self.snap["at"] + i * 0.05
                 q = (t - s0) / self.snap["dur"]
