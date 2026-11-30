@@ -1,4 +1,4 @@
-# Command reference (v0.26.6)
+# Command reference (v0.27.0)
 
 Generated from the program itself by `scripts/gen_commands.py`. Every command: `python -m o1montage <command> --help` (Windows: `.\01world-montage.cmd <command> --help`).
 
@@ -402,7 +402,9 @@ options:
 usage: 01world-montage lyric [-h] --lyrics LYRICS --photos PHOTOS [PHOTOS ...]
                              -o OUT [--size WxH] [--fps FPS] [--bpm BPM]
                              [--handle HANDLE] [--sfx] [--sfx-dir SFX_DIR]
-                             [--sfx-db SFX_DB] [--scene-beats SCENE_BEATS]
+                             [--sfx-db SFX_DB]
+                             [--photo-treatment {auto,cutout}]
+                             [--scene-beats SCENE_BEATS]
                              [--intro-beats INTRO_BEATS] [--seed SEED]
                              audio
 
@@ -426,6 +428,9 @@ options:
   --sfx-dir SFX_DIR     folder of your own sound effects (roles found from
                         file and folder names); implies --sfx
   --sfx-db SFX_DB
+  --photo-treatment {auto,cutout}
+                        cutout: use supplied transparent PNGs with a white
+                        outline, no automatic segmentation
   --scene-beats SCENE_BEATS
   --intro-beats INTRO_BEATS
   --seed SEED

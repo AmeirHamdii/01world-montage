@@ -111,6 +111,7 @@ def main(argv=None):
     ly.add_argument("--size", default="720x720", metavar="WxH"); ly.add_argument("--fps", type=int, default=24)
     ly.add_argument("--bpm", type=float, help="set the tempo instead of detecting it"); ly.add_argument("--handle", default="@01worldagency")
     ly.add_argument("--sfx", action="store_true", help="add sound effects: pop on each phrase, riser + whoosh + thump on scene changes, stinger on the outro (bundled CC0 set, built-in sounds as fallback)"); ly.add_argument("--sfx-dir", help="folder of your own sound effects (roles found from file and folder names); implies --sfx"); ly.add_argument("--sfx-db", type=float, default=-3.0)
+    ly.add_argument("--photo-treatment", choices=["auto", "cutout"], default="auto", help="cutout: use supplied transparent PNGs with a white outline, no automatic segmentation")
     ly.add_argument("--scene-beats", type=int, default=4); ly.add_argument("--intro-beats", type=int, default=0); ly.add_argument("--seed", type=int, default=3)
     st = sub.add_parser("studio", help="layered scene builder: 2-8 layers in depth, virtual camera moves, fog/light/grain, export presets, bumper and watermark")
     st.add_argument("-o", "--out"); st.add_argument("--spec", help="scene file (YAML or JSON)"); st.add_argument("--layers", nargs="+", help="images: the first is the background, the rest go from far to near")
@@ -300,7 +301,7 @@ def main(argv=None):
     elif a.cmd == "lyric":
         from . import lyric as _ly
         _p(_ly.lyric(a.audio, a.lyrics, a.photos, a.out, size=tuple(int(x) for x in a.size.lower().split("x")), fps=a.fps, bpm=a.bpm, handle=a.handle,
-                     scene_beats=a.scene_beats, intro_beats=a.intro_beats, seed=a.seed, sfx=a.sfx, sfx_dir=a.sfx_dir, sfx_db=a.sfx_db))
+                     scene_beats=a.scene_beats, intro_beats=a.intro_beats, seed=a.seed, sfx=a.sfx, sfx_dir=a.sfx_dir, sfx_db=a.sfx_db, photo_treatment=a.photo_treatment))
     elif a.cmd == "studio":
         from . import studio as _st
         if a.list:

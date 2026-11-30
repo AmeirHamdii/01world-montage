@@ -35,6 +35,9 @@ TOOLS = [
        {"video": S("Path to the long video"), "out_dir": S("Output folder"), "count": {"type": "number"}, "min": {"type": "number"}, "max": {"type": "number"}, "lang": S("ar or en"),
         "words": {"type": "array", "items": {"type": "object"}, "description": "reviewed [{w,start,end}] for the whole video (recommended for Arabic)"}, "find_only": {"type": "boolean"},
         "quality": {"type": "string", "enum": ["draft", "standard", "high"]}, "look": {"type": "string", "enum": ["pro-clean", "neon-creator"]}, "wait": {"type": "boolean"}}, ["video"]),
+    _t("make_lyric", "Beat-grid lyric video from reviewed phrases, photos and licensed audio. Static framing. Optional cutout uses supplied transparent PNGs, no automatic segmentation.",
+       {"audio": S("Audio path"), "lyrics": S("Reviewed phrase file"), "photos": {"type": "array", "items": {"type": "string"}}, "output": S("Output path"),
+        "photo_treatment": {"type": "string", "enum": ["auto", "cutout"]}, "bpm": {"type": "number"}, "wait": {"type": "boolean"}}, ["audio", "lyrics", "photos", "output"]),
     _t("make_stickman", "Stickman animation from text commands (walk, run, jump, wave, dance, punch, kick, celebrate, sit, bow, think, clap, point, shrug, fall; durations, left/right, say \"text\", expressions; English or Arabic). Output .webm (transparent), .gif or .mp4, or overlay on a video.",
        {"commands": S("e.g. walk 2, wave 1.5 say \"Hi\", jump"), "output": S("Output path (.webm, .gif, .mp4)"), "video": S("Optional video to overlay on"), "style": {"type": "string", "enum": ["classic", "bold", "friendly", "neon"]},
         "color": S("#RRGGBB"), "expression": {"type": "string", "enum": ["happy", "sad", "angry", "surprised", "neutral"]}, "ratio": {"type": "string", "enum": ["vertical", "square", "wide"]},
@@ -129,6 +132,10 @@ def call_tool(name, a):
             return H.find_highlights(a["video"], w, int(a.get("count", 5)), a.get("min", 20), a.get("max", 45))
         kw = {k: a[k] for k in ("quality", "look") if k in a}
         return _job(lambda progress, **k: {"clips": H.make_highlights(a["video"], a.get("out_dir", "highlights"), a.get("words"), int(a.get("count", 5)), a.get("min", 20), a.get("max", 45), a.get("lang", "ar"), progress=progress, **k)}, kw, wait)
+    if name == "make_lyric":
+        from . import lyric as LY
+        return _job(lambda progress: LY.lyric(a["audio"], a["lyrics"], a["photos"], a["output"],
+                    bpm=a.get("bpm"), photo_treatment=a.get("photo_treatment", "auto")), {}, wait)
     if name == "make_stickman":
         from . import stickman as SK
         out = a.get("output") or ("stickman.mp4" if a.get("video") else "stickman.webm")

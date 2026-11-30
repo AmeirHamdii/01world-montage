@@ -1,3 +1,15 @@
+# v0.27.0
+
+## English
+- Optional lyric cutout outline from supplied RGBA images: crop transparent padding, fit and outline the visible subject. Fails on opaque/empty images, no automatic segmentation. Default photo treatments unchanged. Static framing.
+- `make_lyric` MCP entry with the same option. CLI and Python API, no editor UI changes.
+
+## العربية
+- حدود بيضاء اختيارية للصورة المقصوصة في الليريك من صور RGBA مورّدة: قص الحواف الشفافة وظبط الحجم وإضافة الحد. رفض الصور المعتمة أو الفاضية؛ مفيش قص تلقائي للشخص. المعالجات الافتراضية زي ما هي والكادر ثابت.
+- مدخل `make_lyric` عبر MCP بنفس الاختيار، بجانب CLI وPython. مفيش تغيير لواجهة المحرر.
+
+---
+
 # v0.26.6
 
 ## English

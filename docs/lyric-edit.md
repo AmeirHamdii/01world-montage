@@ -12,7 +12,7 @@ python -m o1montage lyric song.mp3 --lyrics lyrics.txt --photos photos/ -o out.m
 - After the last phrase: one empty breather beat, then a signature outro on black with `--handle`.
 - Max two fonts: Noto Kufi Arabic Black and Aref Ruqaa.
 - The result prints bpm, beats used, duration. Check the file with `verify`.
-- Limits (honest): v1 has no cutout outline (photos are masked shapes, not the person), no emoji shower, no star overlay, no notification or wiki cards. Beat detection is automatic and can be off on weak songs: pass `--bpm`. Songs you do not own are for private study only.
+- Limits (honest): automatic person cutout is not included (transparent cutouts can be supplied), no emoji shower, no star overlay, no notification or wiki cards. Beat detection is automatic and can be off on weak songs: pass `--bpm`. Songs you do not own are for private study only.
 
 ## Sound effects (optional)
 `--sfx` adds: a pop on every phrase, then on each scene change a riser that ends on the change, a whoosh just before it and a thump on it, and a stinger on the outro. The breather beat stays silent. Off by default.
@@ -22,3 +22,6 @@ python -m o1montage lyric song.mp3 --lyrics lyrics.txt --photos photos/ -o out.m
 
 ## Static framing (v0.26.6)
 No automatic photo drift or rotation, no text scale pop and no outro zoom. Photos and text use fixed size and position while on screen; the signature only fades in. Phrase and scene changes remain cuts. This fixes the earlier preset to follow the no-zoom rule.
+
+## Supplied cutout outline (optional)
+`--photo-treatment cutout` uses transparent RGBA PNGs instead of the rotating masked-photo treatments. It trims transparent padding, fits the subject and adds a white outline. No person detector, model download or background-removal guess. Every photo must contain visible pixels and transparency; opaque photos fail. Default `auto` stays unchanged. `make_lyric` exposes this through MCP with audio, lyrics, photos, output, optional bpm and photo_treatment. The editor UI has not changed.

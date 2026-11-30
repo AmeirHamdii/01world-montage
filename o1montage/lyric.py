@@ -106,6 +106,26 @@ def treat(photo_rgb, kind, size, accent):
     return np.array(bord)
 
 
+def cutout(photo_rgba, size):
+    """Outline a supplied transparent cutout, never guess a person's boundary."""
+    if photo_rgba.ndim != 3 or photo_rgba.shape[2] != 4:
+        raise ValueError("cutout needs an RGBA image with a transparent background")
+    alpha = photo_rgba[..., 3]
+    if alpha.min() == 255 or alpha.max() == 0:
+        raise ValueError("cutout needs both visible pixels and a transparent background")
+    ys, xs = np.nonzero(alpha > 0)
+    crop = photo_rgba[ys.min():ys.max()+1, xs.min():xs.max()+1]
+    h, w = crop.shape[:2]; scale = size / max(h, w)
+    crop = cv2.resize(crop, (max(1, round(w*scale)), max(1, round(h*scale))), interpolation=cv2.INTER_AREA)
+    pad = max(3, int(size / 36))
+    layer = np.zeros((crop.shape[0]+4*pad, crop.shape[1]+4*pad, 4), np.uint8)
+    layer[..., :3] = 255
+    a = np.pad(crop[..., 3], 2*pad)
+    layer[..., 3] = cv2.dilate(a, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2*pad+1, 2*pad+1)))
+    T.alpha_over_rgba(layer, crop, 2*pad, 2*pad)
+    return layer
+
+
 def hero_text(txt, style, accent, light, dark, size):
     if style == "plaque":
         w = T.render_word(txt, FONT_MAIN, size, fill=light, stroke=0)
@@ -144,7 +164,9 @@ def plan(lyrics, beats, scene_beats=4, intro_beats=0):
 
 
 def lyric(audio_path, lyrics_file, photos, out, size=(720, 720), fps=24, bpm=None, handle="@01worldagency",
-          scene_beats=4, intro_beats=0, seed=3, progress=None, music_db=0.0, sfx=False, sfx_dir=None, sfx_db=-3.0):
+          scene_beats=4, intro_beats=0, seed=3, progress=None, music_db=0.0, sfx=False, sfx_dir=None, sfx_db=-3.0, photo_treatment="auto"):
+    if photo_treatment not in ("auto", "cutout"):
+        raise ValueError("photo_treatment must be auto or cutout")
     prog = progress or Progress()
     Path(out).parent.mkdir(parents=True, exist_ok=True)
     rng = np.random.default_rng(seed)
@@ -161,7 +183,17 @@ def lyric(audio_path, lyrics_file, photos, out, size=(720, 720), fps=24, bpm=Non
     pl = plan(lyrics, np.asarray(beats), scene_beats, intro_beats)
     total = pl["total"]
     ph_files = list_photos(photos)
-    imgs = [cv2.cvtColor(cv2.imread(str(p)), cv2.COLOR_BGR2RGB) for p in ph_files]
+    imgs, cutouts = [], []
+    for p in ph_files:
+        im = cv2.imread(str(p), cv2.IMREAD_UNCHANGED)
+        if im is None:
+            raise ValueError(f"cannot read photo: {p}")
+        if photo_treatment == "cutout":
+            if im.ndim != 3 or im.shape[2] != 4:
+                raise ValueError(f"cutout needs transparent RGBA photos: {p}")
+            rgba = cv2.cvtColor(im, cv2.COLOR_BGRA2RGBA)
+            cutouts.append(cutout(rgba, int(min(W, H) * 0.42)))
+        imgs.append(cv2.cvtColor(im, cv2.COLOR_BGRA2RGB if im.ndim == 3 and im.shape[2] == 4 else cv2.COLOR_BGR2RGB))
     n_scenes = max(e["scene"] for e in pl["events"]) + 1
     scenes = []
     for sc in range(n_scenes):
@@ -172,7 +204,7 @@ def lyric(audio_path, lyrics_file, photos, out, size=(720, 720), fps=24, bpm=Non
         if hero != "plaque":
             accent = tuple(int(x) for x in np.array(bgc) * 0.8)
         scenes.append({"bg": make_bg(W, H, bgc, sc % 3), "bgc": bgc, "light": light, "dark": dark, "accent": accent, "hero": hero,
-                       "photo": treat(im, TREATMENTS[sc % len(TREATMENTS)], int(min(W, H) * 0.42), accent), "pos": rng.uniform(0.0, 1.0, 2)})
+                       "photo": cutouts[sc % len(cutouts)] if photo_treatment == "cutout" else treat(im, TREATMENTS[sc % len(TREATMENTS)], int(min(W, H) * 0.42), accent), "pos": rng.uniform(0.0, 1.0, 2)})
     texts = {}
     sz = int(min(W, H) * 0.14)
     for i, e in enumerate(pl["events"]):

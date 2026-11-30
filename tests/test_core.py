@@ -1225,3 +1225,33 @@ def test_accents_preserve_complete_audio_tail(tmp_path):
     def pcm(path):
         return subprocess.check_output([ffmpeg(), "-v", "error", "-i", str(path), "-map", "0:a", "-f", "s16le", "-"])
     assert pcm(v) == pcm(out)
+
+
+def test_lyric_cutout_outline():
+    from o1montage import lyric as L
+    rgba = np.zeros((200, 180, 4), np.uint8)
+    cv2.circle(rgba, (90, 100), 60, (40, 130, 170, 255), -1)
+    out = L.cutout(rgba, 120)
+    assert out.shape[2] == 4 and out[..., 3].min() == 0
+    assert np.any(np.all(out[..., :3] == 255, axis=2) & (out[..., 3] > 200))
+    with pytest.raises(ValueError):
+        L.cutout(rgba[..., :3], 120)
+    with pytest.raises(ValueError):
+        L.cutout(np.full((10, 10, 4), 255, np.uint8), 120)
+    with pytest.raises(ValueError):
+        L.cutout(np.zeros((10, 10, 4), np.uint8), 120)
+    assert "make_lyric" in {t["name"] for t in mcp_server.TOOLS}
+
+
+def test_mcp_lyric_cutout_routes(monkeypatch):
+    from o1montage import lyric as L
+    seen = []
+    def fake(*args, **kw):
+        seen.append((args, kw))
+        return {"out": args[3]}
+    monkeypatch.setattr(L, "lyric", fake)
+    for options in ({}, {"photo_treatment": "cutout"}):
+        r = mcp_server.call_tool("make_lyric", dict(audio="a.wav", lyrics="l.txt", photos=["p.png"], output="o.mp4", **options))
+        assert r["out"] == "o.mp4"
+    assert seen[0][1]["photo_treatment"] == "auto"
+    assert seen[1][1]["photo_treatment"] == "cutout"
