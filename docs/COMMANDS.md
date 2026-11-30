@@ -1,4 +1,4 @@
-# Command reference (v0.25.0)
+# Command reference (v0.26.0)
 
 Generated from the program itself by `scripts/gen_commands.py`. Every command: `python -m o1montage <command> --help` (Windows: `.\01world-montage.cmd <command> --help`).
 
@@ -21,6 +21,8 @@ Generated from the program itself by `scripts/gen_commands.py`. Every command: `
 | `join` | join several clips into one video with per-clip trim and transitions |
 | `before-after` | wipe from one video to another (e.g. clay layout to finished render) |
 | `blender` | 3D scenes with Blender (free, headless): 3D title with camera move, more templates coming |
+| `accents` | keyword punch and hand-drawn draw-on strokes over a video, timed to spoken words (no zoom) |
+| `rhythm` | propose cut points on phrase starts from word timings; warn about shots that run too long |
 | `track-text` | text stuck to the scene: follows camera motion, optional behind the person, optional 3D title |
 | `doctor` | check the installation |
 | `batch` | run reel on every video in a folder |
@@ -613,6 +615,52 @@ options:
   --bg2 BG2
   --depth DEPTH         extrusion depth (title width = 6)
   --transparent         also keep PNG frames with alpha in OUT_frames/
+```
+
+## accents
+
+```
+usage: 01world-montage accents [-h] -o OUT [--words WORDS] [--spec SPEC]
+                               [--punch PUNCH] [--stroke STROKE]
+                               video
+
+positional arguments:
+  video
+
+options:
+  -h, --help         show this help message and exit
+  -o OUT, --out OUT
+  --words WORDS      word timings: JSON [{w,start,end}] or lines 'start end
+                     word'
+  --spec SPEC        YAML/JSON file with items: [{type: punch|stroke, word|at,
+                     ...}]
+  --punch PUNCH      word to show large when spoken (repeat). Needs --words
+  --stroke STROKE    SECONDS:X,Y,W,H[:shape] hand-drawn stroke, box as
+                     fractions, shape underline|circle|box|scribble (repeat)
+```
+
+## rhythm
+
+```
+usage: 01world-montage rhythm [-h] --words WORDS [--total TOTAL]
+                              [--hook-seconds HOOK_SECONDS]
+                              [--hook-every HOOK_EVERY]
+                              [--body-every BODY_EVERY] [--max-shot MAX_SHOT]
+                              [--min-shot MIN_SHOT] [--snap SNAP]
+                              [--check CHECK]
+
+options:
+  -h, --help            show this help message and exit
+  --words WORDS
+  --total TOTAL         video length in seconds (default: end of last word)
+  --hook-seconds HOOK_SECONDS
+  --hook-every HOOK_EVERY
+  --body-every BODY_EVERY
+  --max-shot MAX_SHOT   warn when a shot is longer than this (seconds)
+  --min-shot MIN_SHOT
+  --snap SNAP           how far (s) a cut may move to land on a phrase start
+  --check CHECK         existing video to check: detects its cuts and warns
+                        about long shots and cuts off phrase starts
 ```
 
 ## track-text

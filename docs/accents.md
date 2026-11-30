@@ -1,0 +1,24 @@
+# Accents and cut rhythm
+
+Three tools for explainer reels. All of them follow word timings, so what appears on screen arrives on the word that names it. None of them zooms, rotates or pulses the picture.
+
+## Word timings
+Where they come from: `edit`/`reel` already produce them (from your reviewed transcript aligned to the voice), and `tts` returns them for synthetic voice. For the tools below save them as JSON `[{"w": "...", "start": 0.0, "end": 0.4}]` or as lines `start end word`. Arabic captions never come from raw Whisper: use the reviewed transcript.
+
+## accents: keyword punch and draw-on stroke
+```
+01world-montage accents reel.mp4 --words words.json --punch براند --punch الهوية -o out.mp4
+01world-montage accents reel.mp4 --words words.json --spec examples/accents/accents.yaml -o out.mp4
+01world-montage accents reel.mp4 --stroke "3.3:0.30,0.30,0.40,0.14:circle" -o out.mp4
+```
+- **punch**: one word, large, on a petrol plate in sand with a coral line. Appears on the spoken word (fade and a small rise, no scale), stays until the word ends (at least `min_dur` 0.7 s), fades out. Keys: `word` or `at`, `text` (different text from the spoken word), `nth`, `delay`, `hold`, `min_dur`, `size` (fraction of frame height, default 0.085), `pos` [x, y] fractions.
+- **stroke**: a coral hand-drawn mark that draws on in `dur` seconds (default 1.0) around `box` [x, y, w, h] (fractions of the frame), then holds `hold` seconds and fades. `shape`: underline, circle, box, scribble. `dir`: rtl (default) or ltr. Also `color` (brand name or #hex), `width`, `seed`.
+- Both stay inside the reel safe area (6% sides, 12% top, 20% bottom). A word that is not in the timings stops the run with a clear error.
+- Audio is copied untouched.
+
+## rhythm: where to cut
+```
+01world-montage rhythm --words words.json                       # proposed cut points
+01world-montage rhythm --words words.json --check reel.mp4      # also warn about the existing cuts of a video
+```
+Cuts land every `--hook-every` s (default 1.5) for the first `--hook-seconds` (6), then every `--body-every` (3). Each cut moves to a phrase start within `--snap` s (0.6) of its target; if none, it lands on a word start and is marked `mid_phrase`. `--check` detects the cuts of a rendered video and warns about shots longer than `--max-shot` (4 s) and cuts far from any phrase start. It proposes; it never edits your video.

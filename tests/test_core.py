@@ -1001,3 +1001,81 @@ def test_projects_http(tmp_path, monkeypatch):
         assert json.load(urllib.request.urlopen(u + "/api/project?name=a-b"))["state"]["mode"] == "reel"
     finally:
         srv.shutdown()
+
+
+WORDS_T = [{"w": "فكرتك", "start": 0.1, "end": 0.6}, {"w": "تستاهل", "start": 0.7, "end": 1.2}, {"w": "براند.", "start": 1.3, "end": 1.8},
+           {"w": "ابدأ", "start": 3.0, "end": 3.3}, {"w": "دلوقتي", "start": 3.4, "end": 3.9}, {"w": "بخطوة", "start": 4.0, "end": 4.4}]
+
+
+def test_accent_words_and_items(tmp_path):
+    import json, pytest
+    from o1montage import accents as A
+    f = tmp_path / "w.json"; f.write_text(json.dumps({"words": [{"word": "a", "start": 0, "end": 1}, {"text": "b", "start": 1, "end": 2}]}))
+    assert [w["w"] for w in A.load_words(f)] == ["a", "b"]
+    g = tmp_path / "w.txt"; g.write_text("0.0 0.5 hello\n0.5 1.0 world\n")
+    assert A.load_words(g)[1]["start"] == 0.5
+    bad = tmp_path / "bad.json"; bad.write_text(json.dumps([{"w": "a", "start": 2, "end": 3}, {"w": "b", "start": 1, "end": 2}]))
+    with pytest.raises(ValueError):
+        A.load_words(bad)
+    assert A.find_word(WORDS_T, "براند")["start"] == 1.3          # punctuation and diacritics ignored
+    with pytest.raises(ValueError):
+        A.find_word(WORDS_T, "مش موجودة")
+    its = A.parse_items([{"type": "punch", "word": "براند"}, {"type": "stroke", "word": "دلوقتي", "box": [0.2, 0.3, 0.5, 0.1]}], WORDS_T)
+    assert its[0]["start"] == 1.3 and its[0]["end"] >= 1.3 + 0.7 and its[1]["start"] == 3.4
+    for badit in ({"type": "zoom", "at": 1}, {"type": "stroke", "at": 1}, {"type": "punch"}, {"type": "stroke", "at": 1, "box": [0, 0, 2, 1]},
+                  {"type": "stroke", "at": 1, "box": [0, 0, .1, .1], "shape": "x"}, {"type": "punch", "word": "براند"}):
+        with pytest.raises(ValueError):
+            A.parse_items([badit], None if badit.get("word") else WORDS_T)
+
+
+def test_accent_frames_and_no_zoom():
+    import numpy as np
+    from o1montage import accents as A
+    from o1montage.common import load_brand
+    W, H = 360, 640
+    items = A.parse_items([{"type": "punch", "at": 1.0, "text": "براند"}, {"type": "stroke", "at": 3.0, "shape": "circle", "box": [0.3, 0.4, 0.4, 0.1]}], None)
+    base = np.full((H, W, 3), 40, np.uint8); cache = {}
+    def at(t):
+        f = base.copy(); A.frame_overlay(f, t, items, cache, load_brand()); return f
+    assert (at(0.5) == base).all() and (at(2.5) == base).all() and (at(9) == base).all()      # nothing outside the windows
+    p = at(1.4); assert (p != base).any()
+    ys, xs = np.nonzero((p != base).any(2))
+    assert ys.min() >= 0.12 * H and ys.max() <= 0.80 * H and xs.min() >= 0.06 * W and xs.max() <= 0.94 * W   # safe area
+    s1, s2 = (at(3.3) != base).any(2).sum(), (at(3.9) != base).any(2).sum()
+    assert 0 < s1 < s2                                                                          # the stroke draws on over time
+    assert (at(1.4) == p).all()                                                                  # same time, same frame (no random pulse)
+    for shape in A.SHAPES:
+        pts = A.stroke_path(shape, [0.2, 0.3, 0.5, 0.2], W, H)
+        assert pts.shape[1] == 2 and pts[:, 0].min() > -0.1 * W and pts[:, 0].max() < 1.1 * W
+
+
+def test_accents_render_keeps_audio(tmp_path):
+    import subprocess, json
+    from o1montage import accents as A
+    from o1montage.common import ffmpeg
+    src = tmp_path / "s.mp4"
+    subprocess.run([ffmpeg(), "-y", "-v", "error", "-f", "lavfi", "-i", "color=c=0x0E3A43:s=270x480:r=24:d=2", "-f", "lavfi", "-i", "sine=d=2", "-shortest",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", str(src)], check=True)
+    r = A.apply(src, tmp_path / "o.mp4", [{"type": "punch", "at": 0.5, "text": "ok"}, {"type": "stroke", "at": 0.8, "box": [0.2, 0.4, 0.5, 0.1], "shape": "underline"}])
+    assert r["frames"] == 48
+    pr = json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type", "-of", "json", str(tmp_path / "o.mp4")], capture_output=True, text=True).stdout)
+    assert {s["codec_type"] for s in pr["streams"]} == {"video", "audio"}
+
+
+def test_rhythm():
+    import pytest
+    from o1montage import rhythm as R
+    words = [{"w": f"w{i}", "start": i * 0.5, "end": i * 0.5 + 0.4} for i in range(30)]
+    words[10]["start"] += 0.3; words[10]["end"] += 0.3          # a pause before word 10 opens a phrase
+    cuts = R.propose(words, 15.0, hook_s=4, hook_every=1.5, body_every=3.0, max_shot=4.0)
+    ts = [c["t"] for c in cuts]
+    assert ts[0] == 0 and ts == sorted(ts)
+    assert all(b - a <= 4.0 + 1e-6 for a, b in zip(ts, ts[1:]))
+    assert all(b - a >= 0.9 - 1e-6 for a, b in zip(ts, ts[1:]))
+    assert ts[1] <= 2.0                                           # hook cadence is faster than the body
+    assert [w for w in R.phrase_starts(words)][1][1] == 10
+    warns = R.check([5.0], 12.0, words, max_shot=4.0)
+    assert [w["kind"] for w in warns if w["kind"] == "long_shot"] == ["long_shot", "long_shot"]
+    assert not R.check([1.0, 3.0, 5.0], 6.0, None, max_shot=4.0)
+    with pytest.raises(ValueError):
+        R.propose([], 5)

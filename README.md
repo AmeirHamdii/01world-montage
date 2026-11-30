@@ -32,6 +32,7 @@ Free tools only. Nothing is uploaded anywhere: everything runs on your machine.
 | Feature | How |
 |---|---|
 | Layered scenes (studio) | 2-8 flat layers in depth, 10 camera moves (dolly, orbit, push-through, rack focus, snap-assemble...), fog/light/grain, vertical/square/wide export, bumper and watermark. `01world-montage studio --demo -o demo.mp4`, see [docs/studio.md](docs/studio.md), [AR](docs/studio.ar.md) |
+| Reel accents and rhythm | keyword punch on the spoken word, hand-drawn draw-on strokes, cut points on phrase starts with long-shot warnings. No zoom. `01world-montage accents reel.mp4 --words w.json --punch word -o out.mp4`, see [docs/accents.md](docs/accents.md), [AR](docs/accents.ar.md) |
 | Cut on the beat | Silence removal, shots snapped to the beat grid of the music (synthesised, or estimated from your track), jump cuts kept at pauses |
 | Varied zoom | Six zoom moves (push, punch, pull, wide, tight, drift), never the same twice in a row, plus a punch-in on numbers and emphasis words, face-aware reframe to 9:16 |
 | Sound effects | Whoosh on cuts, pop on emphasis, impact on the hook, riser and ding before the end card. All synthesised, no downloads |

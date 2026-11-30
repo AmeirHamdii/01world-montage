@@ -1,6 +1,7 @@
 """Command line: 01world-montage <command>."""
 from __future__ import annotations
 import argparse, json, sys
+from pathlib import Path
 from . import __version__
 
 
@@ -147,6 +148,16 @@ def main(argv=None):
     bl.add_argument("--bg", default="#1B6272"); bl.add_argument("--bg2", default="#071F26")
     bl.add_argument("--depth", type=float, default=1.3, help="extrusion depth (title width = 6)")
     bl.add_argument("--transparent", action="store_true", help="also keep PNG frames with alpha in OUT_frames/")
+    ac = sub.add_parser("accents", help="keyword punch and hand-drawn draw-on strokes over a video, timed to spoken words (no zoom)")
+    ac.add_argument("video"); ac.add_argument("-o", "--out", required=True); ac.add_argument("--words", help="word timings: JSON [{w,start,end}] or lines 'start end word'")
+    ac.add_argument("--spec", help="YAML/JSON file with items: [{type: punch|stroke, word|at, ...}]")
+    ac.add_argument("--punch", action="append", default=[], help="word to show large when spoken (repeat). Needs --words")
+    ac.add_argument("--stroke", action="append", default=[], help="SECONDS:X,Y,W,H[:shape] hand-drawn stroke, box as fractions, shape underline|circle|box|scribble (repeat)")
+    rh = sub.add_parser("rhythm", help="propose cut points on phrase starts from word timings; warn about shots that run too long")
+    rh.add_argument("--words", required=True); rh.add_argument("--total", type=float, help="video length in seconds (default: end of last word)")
+    rh.add_argument("--hook-seconds", type=float, default=6.0); rh.add_argument("--hook-every", type=float, default=1.5); rh.add_argument("--body-every", type=float, default=3.0)
+    rh.add_argument("--max-shot", type=float, default=4.0, help="warn when a shot is longer than this (seconds)"); rh.add_argument("--min-shot", type=float, default=0.9)
+    rh.add_argument("--snap", type=float, default=0.6, help="how far (s) a cut may move to land on a phrase start"); rh.add_argument("--check", help="existing video to check: detects its cuts and warns about long shots and cuts off phrase starts")
     tt = sub.add_parser("track-text", help="text stuck to the scene: follows camera motion, optional behind the person, optional 3D title")
     tt.add_argument("video"); tt.add_argument("--text", required=True, help="title; | = new line"); tt.add_argument("-o", "--out", required=True)
     tt.add_argument("--at", default="0.5,0.4", help="anchor X,Y as fractions of the frame, in the frame at --start")
@@ -378,6 +389,35 @@ def main(argv=None):
             sys.exit("error: --text or --image is required")
         try:
             _p(_b.title3d(a.text, a.out, move=a.move, seconds=a.seconds, preset=a.preset, size=a.size, engine=a.engine, front=a.front, side=a.side, bg=a.bg, bg2=a.bg2, depth=a.depth, transparent=a.transparent, image=a.image, reflect=not a.no_reflect))
+        except (ValueError, FileNotFoundError, RuntimeError) as e:
+            sys.exit(f"error: {e}")
+    elif a.cmd == "accents":
+        from . import accents as _ac
+        try:
+            words = _ac.load_words(a.words) if a.words else None
+            items = []
+            if a.spec:
+                import yaml
+                d = yaml.safe_load(open(a.spec, encoding="utf-8").read()) or {}
+                items += d.get("items", d) if isinstance(d, dict) else d
+            items += [{"type": "punch", "word": w} for w in a.punch]
+            for sx in a.stroke:
+                parts = sx.split(":")
+                items.append({"type": "stroke", "at": float(parts[0]), "box": [float(v) for v in parts[1].split(",")], **({"shape": parts[2]} if len(parts) > 2 else {})})
+            _p(_ac.apply(a.video, a.out, items, words))
+        except (ValueError, FileNotFoundError, RuntimeError, IndexError) as e:
+            sys.exit(f"error: {e}")
+    elif a.cmd == "rhythm":
+        from . import accents as _ac, rhythm as _rh
+        try:
+            words = _ac.load_words(a.words)
+            total = a.total or words[-1]["end"] + 0.3
+            res = {"cuts": _rh.propose(words, total, a.hook_seconds, a.hook_every, a.body_every, a.max_shot, a.min_shot, a.snap)}
+            if a.check:
+                existing = _rh.detect_cuts(a.check)
+                res["existing_cuts"] = existing
+                res["warnings"] = _rh.check(existing, total, words, a.max_shot)
+            _p(res)
         except (ValueError, FileNotFoundError, RuntimeError) as e:
             sys.exit(f"error: {e}")
     elif a.cmd == "track-text":

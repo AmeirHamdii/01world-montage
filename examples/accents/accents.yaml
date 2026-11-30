@@ -1,0 +1,5 @@
+items:
+  - {type: punch, word: "براند"}
+  - {type: punch, word: "الهوية", pos: [0.5, 0.62]}
+  - {type: stroke, word: "دلوقتي", shape: circle, box: [0.30, 0.30, 0.40, 0.14]}
+  - {type: stroke, word: "الناس", shape: underline, box: [0.22, 0.70, 0.56, 0.03]}

@@ -1,3 +1,17 @@
+# v0.26.0
+
+## English
+- New `accents` command: keyword punch (one big word on a petrol plate, sand text, coral line, on the spoken word) and hand-drawn draw-on strokes (underline, circle, box, scribble, about one second) timed from word timings. New `rhythm` command: proposes cut points on phrase starts (fast in the hook, slower after) and warns about shots longer than a maximum. No zoom, no rotation, no scale pulse. Both are new commands, nothing existing changed.
+- Proven: tests for word-file reading, matching Arabic words, item errors, nothing drawn outside the windows, safe area, the stroke drawing on over time, identical frames for the same time, audio kept, and the rhythm rules. Real run on a 12 s Arabic voice (edge-tts words) with two punches and two strokes, frames checked by eye.
+- Limits: positions are given by you (no object detection yet, so a stroke does not follow a moving element). Punch is one style. Not yet in the editor UI or MCP.
+
+## العربية
+- أمر جديد `accents`: كلمة كبيرة على لوحة بترولي بنص رملي وخط مرجاني لحظة نطقها، وخطوط مرسومة بإيد حرة (underline وcircle وbox وscribble، حوالي ثانية) بتوقيت الكلمات. وأمر `rhythm`: بيقترح نقط القطع على بدايات الجمل (سريع في الهوك وأبطأ بعده) وينبه على اللقطات الأطول من حد أقصى. مفيش زوم ولا دوران ولا نبض. الأمرين جداد ومفيش حاجة قديمة اتغيرت.
+- اتثبت: اختبارات لقراءة ملف الكلمات ومطابقة الكلمات العربي وأخطاء العناصر وإن مفيش رسم برة وقت العنصر والمنطقة الآمنة وإن الخط بيترسم مع الوقت وإن نفس الوقت يدّي نفس الفريم وإن الصوت بيتحفظ وقواعد الإيقاع. وتجربة حقيقية على صوت عربي 12 ثانية (كلمات edge-tts) بكلمتين كبار وخطين، والفريمات اتشافت بالعين.
+- حدود: المكان بتحدده أنت (مفيش كشف عناصر لسه، فالخط ما بيتبعش عنصر بيتحرك). شكل واحد للكلمة الكبيرة. لسه مش في واجهة المحرر ولا الـMCP.
+
+---
+
 # v0.25.0
 
 ## English
