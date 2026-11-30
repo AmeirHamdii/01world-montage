@@ -9,7 +9,11 @@ ALIASES = {"growth": ["growth", "نمو"], "website": ["website", "موقع"], "
 
 
 def resolve(concept):
+    from .icon_library import CATALOG
     value = concept.strip().lower()
+    for key, _, ar, _ in CATALOG:
+        if value in (key,ar):
+            return key
     for key, words in ALIASES.items():
         if value in words:
             return key
@@ -19,6 +23,9 @@ def resolve(concept):
 def geometry(concept, phase=1):
     """512-unit canvas; animation only changes bars or signal lines, never camera/scale."""
     concept = resolve(concept)
+    if concept not in ALIASES:
+        from .icon_library import geometry as icon_geometry
+        return icon_geometry(concept, phase)
     p = min(1, max(0, phase)); shapes = []
     def rect(x,y,w,h,col): shapes.append(("rect", (x,y,w,h), col))
     def line(points,col,width=9): shapes.append(("line", (points,width), col))
@@ -86,6 +93,10 @@ def image(concept, size=720, phase=1, transparent=False):
             points,width=c if typ=="line" else (c,0);points=[(x*scale,y*scale) for x,y in points]
             if typ=="line":d.line(points,fill=color,width=max(1,round(width*scale)),joint="curve")
             else:d.polygon(points,fill=color)
+    if phase < 1:
+        # A vertical draw-on reveal, not a camera move or scale pulse.
+        arr=np.array(im); arr[max(0,round(S*phase)):,:,3]=0
+        im=Image.fromarray(arr)
     return im.resize((size,size),Image.Resampling.LANCZOS)
 
 
@@ -100,7 +111,30 @@ def generate(concept, output, size=720, seconds=3, fps=24, animate=False, transp
         if not 0.25<=seconds<=30 or not 1<=fps<=60 or size%2:raise ValueError("video requires even size, seconds 0.25..30, fps 1..60")
         from .engine import encode_frames
         from .common import Progress
-        encode_frames(lambda t: np.array(image(key,size,min(1,t/.9) if animate else 1).convert("RGB")),seconds,size,size,fps,out,Progress())
+        encode_frames(lambda t: _video_frame(key,size,min(1,t/.9) if animate else 1),seconds,size,size,fps,out,Progress())
     elif ext==".svg":out.write_text(svg(key,transparent=transparent),encoding="utf-8")
     else:image(key,size,transparent=transparent).save(out)
     return {"output":str(out),"concept":key,"animated":bool(animate and ext==".mp4"),"limits":"fixed concept library, not free-form text-to-image", "audio":False}
+
+
+def _video_frame(key, size, phase):
+    fg=image(key,size,phase,transparent=True)
+    bg=Image.new("RGBA",(size,size),PALETTE["petrol"])
+    bg.alpha_composite(fg)
+    return np.array(bg.convert("RGB"))
+
+
+def render_3d(concept, output, size=720):
+    """Real local Blender render, separate from SVG. Returns editable blend too."""
+    import json,subprocess,tempfile
+    from .blender import find_blender
+    out=Path(output).resolve()
+    if out.suffix.lower()!=".png" or not 128<=int(size)<=2048:
+        raise ValueError("3D preview requires PNG, size 128..2048")
+    key=resolve(concept);out.parent.mkdir(parents=True,exist_ok=True)
+    params=dict(concept=key,shapes=geometry(key),palette=PALETTE,output=str(out),blend=str(out.with_suffix(".blend")),size=int(size))
+    with tempfile.TemporaryDirectory(prefix="icon3d-") as tmp:
+        p=Path(tmp)/"params.json";p.write_text(json.dumps(params))
+        r=subprocess.run([find_blender(),"-b","-t","2","-P",str(Path(__file__).parent/"blender_scenes"/"icon3d.py"),"--",str(p)],capture_output=True,text=True)
+        if r.returncode or not out.exists():raise RuntimeError("3D icon render failed: "+r.stdout[-500:]+r.stderr[-500:])
+    return {"output":str(out),"blend":params["blend"],"concept":key,"renderer":"local Blender Cycles"}

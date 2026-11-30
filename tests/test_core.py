@@ -1275,3 +1275,21 @@ def test_illustrate_concepts_and_exports(tmp_path):
     with pytest.raises(ValueError):I.generate("idea",tmp_path/"x.mp4",transparent=True)
     v=tmp_path/"x.mp4";I.generate("growth",v,size=128,seconds=.5,animate=True)
     assert qa.verify(v,size=(128,128),duration=.5,audio=False)["ok"]
+
+
+def test_icon_catalogue_search_export_and_motion(tmp_path):
+    from o1montage import illustrate as I, icon_library as L
+    import xml.etree.ElementTree as ET
+    assert len(L.CATALOG) == 50 and len({x[0] for x in L.CATALOG}) == 50
+    assert {x["id"] for x in L.search("مونتاج")} == {"timeline", "camera", "headphones", "scissors", "microphone", "film", "sliders", "layers", "waveform"}
+    assert L.search("حماية")[0]["id"] == "shield"
+    assert len(L.search(category="finance")) == 6
+    assert mcp_server.call_tool("search_icons",{"query":"code"})["icons"][0]["id"] == "code"
+    for key, cat, ar, words in L.CATALOG:
+        assert cat in L.CATEGORIES and I.resolve(ar)==key
+        ET.fromstring(I.svg(key))
+        a=np.array(I.image(key,128,transparent=True))
+        assert a[...,3].min()==0 and a[...,3].max()==255
+        assert np.array_equal(a,np.array(I.image(key,128,transparent=True)))
+        assert not np.array_equal(a,np.array(I.image(key,128,phase=.2,transparent=True)))
+    with pytest.raises(ValueError):L.search(category="bogus")

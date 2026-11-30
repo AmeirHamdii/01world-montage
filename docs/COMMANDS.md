@@ -1,4 +1,4 @@
-# Command reference (v0.28.0)
+# Command reference (v0.29.0)
 
 Generated from the program itself by `scripts/gen_commands.py`. Every command: `python -m o1montage <command> --help` (Windows: `.\01world-montage.cmd <command> --help`).
 
@@ -38,21 +38,26 @@ Generated from the program itself by `scripts/gen_commands.py`. Every command: `
 ## illustrate
 
 ```
-usage: 01world-montage illustrate [-h] -o OUT [--size SIZE]
+usage: 01world-montage illustrate [-h] [-o OUT] [--size SIZE]
                                   [--seconds SECONDS] [--animate]
-                                  [--transparent]
-                                  concept
+                                  [--search SEARCH] [--category CATEGORY]
+                                  [--three-d] [--transparent]
+                                  [concept]
 
 positional arguments:
-  concept            growth/نمو, website/موقع, marketing/تسويق, idea/فكرة
+  concept              icon ID or exact Arabic meaning; --search lists the
+                       library
 
 options:
-  -h, --help         show this help message and exit
-  -o OUT, --out OUT  SVG, PNG or MP4
+  -h, --help           show this help message and exit
+  -o OUT, --out OUT    SVG, PNG or MP4
   --size SIZE
   --seconds SECONDS
-  --animate          animate bars/signals, no zoom; MP4 only
-  --transparent      transparent SVG/PNG
+  --animate            animate bars/signals, no zoom; MP4 only
+  --search SEARCH      search AR/EN catalogue, empty string lists all
+  --category CATEGORY  catalogue category
+  --three-d            local Blender PNG preview plus editable blend
+  --transparent        transparent SVG/PNG
 ```
 
 ## reel

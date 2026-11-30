@@ -35,8 +35,10 @@ TOOLS = [
        {"video": S("Path to the long video"), "out_dir": S("Output folder"), "count": {"type": "number"}, "min": {"type": "number"}, "max": {"type": "number"}, "lang": S("ar or en"),
         "words": {"type": "array", "items": {"type": "object"}, "description": "reviewed [{w,start,end}] for the whole video (recommended for Arabic)"}, "find_only": {"type": "boolean"},
         "quality": {"type": "string", "enum": ["draft", "standard", "high"]}, "look": {"type": "string", "enum": ["pro-clean", "neon-creator"]}, "wait": {"type": "boolean"}}, ["video"]),
+    _t("search_icons", "Search the built-in AR/EN icon catalogue. Fixed library, not arbitrary image generation.",
+       {"query": S("Search words"), "category": S("business, technology, communication, finance, editing, food, shapes, social")}),
     _t("illustrate", "Local fixed concept library, not free-form text-to-image. Brand SVG/PNG or silent MP4; no network/models. No zoom.",
-       {"concept": S("growth/نمو, website/موقع, marketing/تسويق, idea/فكرة"), "output": S("SVG, PNG or MP4"), "size": {"type": "integer"}, "animate": {"type": "boolean"}, "transparent": {"type": "boolean"}}, ["concept", "output"]),
+       {"concept": S("Icon ID or exact Arabic meaning, see search_icons"), "output": S("SVG, PNG or MP4"), "size": {"type": "integer"}, "animate": {"type": "boolean"}, "transparent": {"type": "boolean"}}, ["concept", "output"]),
     _t("make_lyric", "Beat-grid lyric video from reviewed phrases, photos and licensed audio. Static framing. Optional cutout uses supplied transparent PNGs, no automatic segmentation.",
        {"audio": S("Audio path"), "lyrics": S("Reviewed phrase file"), "photos": {"type": "array", "items": {"type": "string"}}, "output": S("Output path"),
         "photo_treatment": {"type": "string", "enum": ["auto", "cutout"]}, "bpm": {"type": "number"}, "wait": {"type": "boolean"}}, ["audio", "lyrics", "photos", "output"]),
@@ -134,6 +136,9 @@ def call_tool(name, a):
             return H.find_highlights(a["video"], w, int(a.get("count", 5)), a.get("min", 20), a.get("max", 45))
         kw = {k: a[k] for k in ("quality", "look") if k in a}
         return _job(lambda progress, **k: {"clips": H.make_highlights(a["video"], a.get("out_dir", "highlights"), a.get("words"), int(a.get("count", 5)), a.get("min", 20), a.get("max", 45), a.get("lang", "ar"), progress=progress, **k)}, kw, wait)
+    if name == "search_icons":
+        from .icon_library import search
+        return {"icons":search(a.get("query",""),a.get("category"))}
     if name == "illustrate":
         from . import illustrate as IL
         return IL.generate(a["concept"], a["output"], size=a.get("size",720), animate=a.get("animate",False), transparent=a.get("transparent",False))

@@ -1,3 +1,17 @@
+# v0.29.0
+
+## English
+- First 50-icon AR/EN searchable catalogue, nine categories. Original geometry; SVG, alpha PNG and optional silent draw-on MP4.
+- Experimental local Blender 3D PNG plus editable blend, real depth, bevels, soft lighting and shadows. Only growth preview visually validated, not 20 finished 3D icons. Flat remains clearer at small sizes.
+- First 50 flat icons reviewed and revised. No UI changes or default animation.
+
+## العربية
+- أول فهرس قابل للبحث عربي وإنجليزي، 50 أيقونة في 9 أقسام. هندسة أصلية وتصدير SVG وPNG شفافة وMP4 صامت بتحريك ظهور اختياري.
+- تجربة 3D محلية بـBlender: PNG وملف blend، عمق وحواف وإضاءة وظلال ناعمة. المراجعة البصرية للنمو بس، مش 20 أيقونة 3D نهائية. المسطح أوضح بالحجم الصغير.
+- تمت مراجعة وتعديل أول 50 أيقونة مسطحة، من غير تغيير واجهة أو تحريك افتراضي.
+
+---
+
 # v0.28.0
 
 ## English
