@@ -410,26 +410,12 @@ def main(argv=None):
             for sx in a.stroke:
                 parts = sx.split(":")
                 items.append({"type": "stroke", "at": float(parts[0]), "box": [float(v) for v in parts[1].split(",")], **({"shape": parts[2]} if len(parts) > 2 else {})})
-            if a.check or a.auto_place or a.replace_caption:
-                parsed = _ac.parse_items(items, words)
-                if a.replace_caption:
-                    for it in parsed:
-                        if it["kind"] == "punch" and not it.get("keep_caption"):
-                            it["replace"] = True
-                rep = _ac.crowding(a.video, parsed, words, auto_place=a.auto_place)
-                if a.check:
-                    _p(rep); sys.exit(1 if any(r.get("failed") for r in rep) else 0)
-                bad = [r for r in rep if r.get("failed")]
-                if bad:
-                    _p(rep)
-                    sys.exit("error: " + str(len(bad)) + " punch word(s) have no legal place (24 px gap, 20-78% band); nothing was rendered. Move or remove them.")
-                keep = [it for it in parsed if not it.get("dropped")]
-                items = keep
-                for it in items:
-                    it["type"] = it["kind"]
-                    if it.get("replace"):
-                        it["until"] = it["end"]
-            _p(_ac.apply(a.video, a.out, items, words))
+            r = _ac.run(a.video, a.out, items, words, check=a.check, auto_place=a.auto_place, replace_caption=a.replace_caption)
+            _p(r.get("report") if a.check else r)
+            if a.check:
+                sys.exit(0 if r["ok"] else 1)
+        except _ac.NoLegalPlace as e:
+            _p(e.report); sys.exit(f"error: {e}")
         except (ValueError, FileNotFoundError, RuntimeError, IndexError) as e:
             sys.exit(f"error: {e}")
     elif a.cmd == "rhythm":

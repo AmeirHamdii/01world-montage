@@ -36,3 +36,6 @@ Looks at what is already on screen during each item and reports: closer than 24 
 01world-montage accents reel.mp4 --words w.json --spec a.yaml --replace-caption -o out.mp4
 ```
 A punch word takes the place of the caption pill that is on screen at that word. The plate covers the whole pill from the word until the pill leaves, never goes onto a card or text, keeps 24 px (at 720 wide) from them and stays inside the 20% to 78% band. The word is made as large as the slot allows (up to `size`). If there is no legal place the run fails and renders nothing; with `--check` the exit code is 1. If the pill carries meaning (it is not just a label like "example"), add `keep_caption: true` to that item: the pill stays and the punch word is dropped. Detection is by shape (a wide, short, closed outline), so the tool cannot know whether a pill is a label: you say so with `keep_caption`.
+
+## From an agent (MCP)
+`add_accents` (video, items, optional words, check_only, auto_place, replace_caption) and `plan_cuts` (words, optional video to check, changes) expose the same tools. A punch word with no legal place returns an `error` with the report and renders nothing.

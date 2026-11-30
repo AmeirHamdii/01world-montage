@@ -1,4 +1,4 @@
-# Command reference (v0.26.2)
+# Command reference (v0.26.3)
 
 Generated from the program itself by `scripts/gen_commands.py`. Every command: `python -m o1montage <command> --help` (Windows: `.\01world-montage.cmd <command> --help`).
 

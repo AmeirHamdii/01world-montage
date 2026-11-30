@@ -437,3 +437,35 @@ def replace_plan(video, it, brand, scale=0.25):
                 "pill_px": [round(px), round(py), round(pw), round(ph)], "plate_px": [round(x), round(y), w, h]}
     it["pos"] = [cx / W, cy / H]
     return {"ok": True, "pill_px": [round(px), round(py), round(pw), round(ph)], "plate_px": [round(x), round(y), w, h], "until": round(it["end"], 2)}
+
+
+class NoLegalPlace(ValueError):
+    def __init__(self, report):
+        self.report = report
+        super().__init__(f"{sum(1 for r in report if r.get('failed'))} punch word(s) have no legal place (24 px gap, 20-78% band); nothing was rendered. Move or remove them.")
+
+
+def run(video, out, items, words=None, check=False, auto_place=False, replace_caption=False):
+    """One entry for the CLI and MCP: optional crowding check, then render. check=True returns {"report", "ok"} and renders nothing.
+    A punch word with no legal place raises NoLegalPlace (nothing rendered)."""
+    words = load_words(words) if isinstance(words, (str, Path)) else words
+    if not (check or auto_place or replace_caption):
+        return apply(video, out, items, words)
+    parsed = parse_items(items, words)
+    if replace_caption:
+        for it in parsed:
+            if it["kind"] == "punch" and not it.get("keep_caption"):
+                it["replace"] = True
+    rep = crowding(video, parsed, words, auto_place=auto_place)
+    if check:
+        return {"report": rep, "ok": not any(r.get("failed") for r in rep)}
+    if any(r.get("failed") for r in rep):
+        raise NoLegalPlace(rep)
+    keep = [it for it in parsed if not it.get("dropped")]
+    for it in keep:
+        it["type"] = it["kind"]
+        if it.get("replace"):
+            it["until"] = it["end"]
+    res = apply(video, out, keep, words)
+    res["report"] = rep
+    return res

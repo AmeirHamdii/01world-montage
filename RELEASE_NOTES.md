@@ -1,3 +1,15 @@
+# v0.26.3
+
+## English
+- MCP tools `add_accents` and `plan_cuts`, same behaviour as the commands (check-only, auto-place, replace-caption, failure with a report when no legal place). The CLI now uses the same code path.
+- Proven: test through the MCP entry (check, refused render with no file, real render, cut warnings).
+
+## العربية
+- أداتا MCP: `add_accents` و`plan_cuts` بنفس سلوك الأوامر (فحص فقط، وضع تلقائي، استبدال الكابشن، وفشل مع تقرير لو مفيش مكان قانوني). والـCLI بقى يمشي على نفس الكود.
+- اتثبت: اختبار عن طريق مدخل MCP (فحص، رفض ريندر من غير ملف، ريندر حقيقي، تحذيرات القطع).
+
+---
+
 # v0.26.2
 
 ## English

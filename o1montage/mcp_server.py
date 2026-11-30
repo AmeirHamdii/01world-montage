@@ -3,6 +3,7 @@ Transports: stdio (Claude Desktop, Cursor, Gemini CLI, Codex...) and HTTP POST /
 Set O1M_MCP_TOKEN to require 'Authorization: Bearer <token>' on HTTP."""
 from __future__ import annotations
 import json, os, sys, threading, time, traceback, uuid
+from pathlib import Path
 from . import __version__, api
 
 PROTOCOL = "2025-03-26"
@@ -43,6 +44,13 @@ TOOLS = [
     _t("get_job", "Status and result of a background job.", {"job_id": S("Job id")}, ["job_id"]),
     _t("qa_check", "Quality-check a finished video (decode, duration, black/frozen frames, loudness, clipping, caption glyphs) and write a contact sheet image.",
        {"video": S("Path"), "max_seconds": {"type": "number"}, "transcript": S("Caption text to check glyph coverage")}, ["video"]),
+    _t("add_accents", "Keyword punch (one big word on the spoken word) and hand-drawn draw-on strokes over a finished video, timed from word timings. No zoom. check_only=true reports crowding without rendering; replace_caption=true puts punch words in place of the caption pill; a punch word with no legal place fails and renders nothing.",
+       {"video": S("Path"), "output": S("Output path"), "words": {"type": "array", "description": "[{w,start,end}] word timings (reviewed text)", "items": {"type": "object"}},
+        "items": {"type": "array", "description": "[{type: punch|stroke, word|at, text, size, pos, shape, box, dur, keep_caption...}] see docs/accents.md", "items": {"type": "object"}},
+        "check_only": {"type": "boolean"}, "auto_place": {"type": "boolean"}, "replace_caption": {"type": "boolean"}}, ["video", "items"]),
+    _t("plan_cuts", "Propose cut points on phrase starts from word timings (fast in the hook, slower after) and warn about shots longer than max_shot. With video, also checks that video's existing cuts and, with changes=true, its on-screen element changes.",
+       {"words": {"type": "array", "items": {"type": "object"}, "description": "[{w,start,end}]"}, "total": {"type": "number"}, "hook_seconds": {"type": "number"}, "hook_every": {"type": "number"},
+        "body_every": {"type": "number"}, "max_shot": {"type": "number"}, "video": S("Optional rendered video to check"), "changes": {"type": "boolean"}}, ["words"]),
     _t("transcribe", "Speech to timed words.", {"video": S("Path"), "lang": S("ar, en, auto..."), "model": S("tiny, base, small, medium")}, ["video"]),
     _t("voiceover", "Generate an Arabic (or English) voiceover WAV with word timings.", {"text": S("Text"), "voice": S("Voice name"), "rate": S("e.g. +10%"), "output": S("Output path")}, ["text"]),
     _t("find_stock", "Find a free stock image/video (local library, Wikimedia Commons, Openverse). Accepts Arabic or English.", {"query": S("Search words"), "prefer": {"type": "string", "enum": ["image", "video"]}}, ["query"]),
@@ -129,6 +137,23 @@ def call_tool(name, a):
             return _job(lambda progress, **k: SK.overlay(a["video"], out, a["commands"], x=a.get("x", 0.2), ground=a.get("ground", 0.92), size=a.get("size", 0.34), start=a.get("start", 0.0), **{q: v for q, v in k.items() if q != "progress"}), common, wait)
         W, H, hf = SK.ratio_size(a.get("ratio", "vertical"), a.get("scale", 0.5))
         return _job(lambda progress, **k: SK.export(a["commands"], out, W, H, 30, height_frac=hf, **{q: v for q, v in k.items() if q != "progress"}), common, wait)
+    if name == "add_accents":
+        from . import accents as AC
+        out = a.get("output") or str(Path(a["video"]).with_suffix("")) + ".accents.mp4"
+        try:
+            return AC.run(a["video"], out, a["items"], a.get("words"), check=bool(a.get("check_only")), auto_place=bool(a.get("auto_place")), replace_caption=bool(a.get("replace_caption")))
+        except AC.NoLegalPlace as e:
+            return {"error": str(e), "report": e.report}
+    if name == "plan_cuts":
+        from . import rhythm as RH
+        w = a["words"]; total = a.get("total") or w[-1]["end"] + 0.3
+        res = {"cuts": RH.propose(w, total, a.get("hook_seconds", 6.0), a.get("hook_every", 1.5), a.get("body_every", 3.0), a.get("max_shot", 4.0))}
+        if a.get("video"):
+            ex = RH.detect_cuts(a["video"])
+            if a.get("changes"):
+                res["visual_changes"] = RH.detect_changes(a["video"]); ex = sorted(set(ex) | set(res["visual_changes"]))
+            res.update(existing_cuts=ex, warnings=RH.check(ex, total, w, a.get("max_shot", 4.0)))
+        return res
     if name == "analyze_video":
         from . import analyze
         return analyze.analyze(a["video"])

@@ -1155,3 +1155,20 @@ def test_replace_caption(tmp_path):
     r = run(tight, "--replace-caption", "-o", str(out))
     assert r.returncode != 0 and not out.exists()                                           # and a render refuses to put it over content
     assert run(ok_v, "--replace-caption", "-o", str(out)).returncode == 0 and out.exists()
+
+
+def test_mcp_accents_and_cuts(tmp_path):
+    from o1montage import mcp_server as M
+    names = {t["name"] for t in M.TOOLS}
+    assert {"add_accents", "plan_cuts"} <= names
+    v = _pill_video(tmp_path, 400)
+    r = M.call_tool("add_accents", {"video": str(v), "items": [{"type": "punch", "at": 0.5, "text": "كلمة", "size": 0.03}], "replace_caption": True, "check_only": True})
+    assert r["ok"] and r["report"][0]["replaces_pill"]
+    tight = _pill_video(tmp_path, 275, "t2.mp4")
+    r2 = M.call_tool("add_accents", {"video": str(tight), "output": str(tmp_path / "x.mp4"), "items": [{"type": "punch", "at": 0.5, "text": "كلمة", "size": 0.03}], "replace_caption": True})
+    assert "error" in r2 and not (tmp_path / "x.mp4").exists()
+    ok = M.call_tool("add_accents", {"video": str(v), "output": str(tmp_path / "y.mp4"), "items": [{"type": "stroke", "at": 0.5, "box": [0.2, 0.3, 0.3, 0.1]}]})
+    assert (tmp_path / "y.mp4").exists() and ok["frames"] == 72
+    words = [{"w": f"w{i}", "start": i * 0.5, "end": i * 0.5 + 0.4} for i in range(20)]
+    c = M.call_tool("plan_cuts", {"words": words, "video": str(v)})
+    assert c["cuts"][0]["t"] == 0 and any(w["kind"] == "long_shot" for w in c["warnings"])
