@@ -127,6 +127,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
 <header><div class="logo">01</div><span class="brand">01 World Montage</span><span class="tag">Local</span><span class="sp"></span>
 <div class="seg" id="seg"><i id="thumb"></i><button id="tr" class="on" onclick="mode('reel')"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 9l5 3-5 3z"/></svg><span>Raw video → Reel</span></button><button id="ts" onclick="mode('story')"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5 13.8 11.3 12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/></svg><span>Idea → Story</span></button><button id="tk" onclick="mode('stickman')"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><path d="M12 8v6M7 11l5-1 5 1M12 14l-4 7M12 14l4 7"/></svg><span>Stickman</span></button></div>
 <span class="sp"></span>
+<button class="pill" onclick="projSave()" data-tt="Save project"><span>Save</span></button><button class="pill" onclick="projOpen()" data-tt="Open project"><span>Open</span></button>
 <button class="pill" onclick="modal(1)" data-tt="Keyboard shortcuts"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg><span>Shortcuts</span> <kbd>?</kbd></button>
 <button class="pill" id="lg" onclick="setLang(LANG=='en'?'ar':'en')"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9s1.3-6.3 3.8-9z"/></svg><span id="lgt">العربية</span></button></header>
 <div id="ws"><div id="top">
@@ -282,6 +283,18 @@ async function render(again){
   if(again)b.overrides=ov;
  }else{b.idea=$('idea').value;b.script=$('script').value;delete b.lang;b.voice='egypt-male'}
  return runjob(b)}
+
+function projState(){const f={};document.querySelectorAll('input[id],select[id],textarea[id]').forEach(e=>{if(e.type=='file'||e.id=='libq'||e.id=='projname')return;f[e.id]=e.type=='checkbox'?e.checked:e.value});return {mode:M,fields:f,vpath:vpath,overrides:ov}}
+function projApply(st){if(st.mode)mode(st.mode);for(const[id,v]of Object.entries(st.fields||{})){const e=$(id);if(!e)continue;if(e.type=='checkbox')e.checked=!!v;else e.value=v}
+ document.querySelectorAll('.chips[id^="c_"]').forEach(box=>{const h=$(box.id.slice(2));if(!h)return;box.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.textContent==h.value||c.textContent==tr(h.value)))});
+ vpath=st.vpath||'';ov=st.overrides||{};if(vpath&&$('path'))$('path').value=vpath}
+async function projSave(){const cur=localStorage.getItem('o1m_proj')||'';const n=prompt(tr('Project name'),cur);if(!n)return;
+ const r=await (await fetch('/api/project/save',{method:'POST',body:JSON.stringify({name:n,state:projState()})})).json();
+ if(r.error){status('err',tr('Error')+': '+r.error);return}localStorage.setItem('o1m_proj',n);status('ok',tr('Saved')+' · '+r.name)}
+async function projOpen(){const l=(await (await fetch('/api/projects')).json()).projects||[];if(!l.length){status('err',tr('No saved projects yet.'));return}
+ const n=prompt(tr('Open which project?')+'\n'+l.map(x=>x.name).join('\n'),l[0].name);if(!n)return;
+ const r=await (await fetch('/api/project?name='+encodeURIComponent(n))).json();if(r.error){status('err',tr('Error')+': '+r.error);return}
+ projApply(r.state||{});localStorage.setItem('o1m_proj',r.name||n);status('ok',tr('Opened')+' · '+(r.name||n))}
 async function runjob(b,stk){
  $('go').disabled=true;status('run',tr('Starting…'));
  const r=await (await fetch('/api/render',{method:'POST',body:JSON.stringify(b)})).json();
@@ -308,7 +321,7 @@ const jh=location.hash.slice(1);if(jh)fetch('/api/job/'+jh).then(r=>r.json()).th
 window.addEventListener('load',()=>{if(LANG=='ar')setLang('ar')});
 
 /* ---- pro layout v0.5 ---- */
-const AR2={"Project":"المشروع","Program":"المعاينة","Inspector":"المفتش","Timeline":"التايم لاين","Zoom":"تكبير","Fit":"ملائمة","Source":"المصدر","Look":"الشكل","Motion":"الحركة","Text":"النص","Shots":"اللقطات","Captions":"الكابشن","Transitions":"الانتقالات","Shortcuts":"الاختصارات","Keyboard shortcuts":"اختصارات الكيبورد","Play / Pause":"تشغيل / إيقاف","Step one frame":"إطار واحد","Previous / next shot":"اللقطة السابقة / التالية","Back 2 s / pause / forward 2 s":"رجوع ثانيتين / إيقاف / تقديم ثانيتين","Go to start / end":"للبداية / للنهاية","Mute":"كتم الصوت","Timeline zoom":"تكبير التايم لاين","Reel / Story / Stickman":"ريل / قصة / ستيكمان","This help":"المساعدة","shots":"لقطات","Local · free tools only":"خاص · أدوات مجانية فقط","Previous shot (Shift+←)":"اللقطة السابقة (Shift+←)","Back one frame (←)":"إطار للخلف (←)","Play / Pause (Space)":"تشغيل / إيقاف (Space)","Forward one frame (→)":"إطار للأمام (→)","Next shot (Shift+→)":"اللقطة التالية (Shift+→)","Mute (M)":"كتم (M)","Render":"ابدأ التصيير"};
+const AR2={"Save":"حفظ","Open":"فتح","Save project":"حفظ المشروع","Open project":"فتح مشروع","Project name":"اسم المشروع","Saved":"اتحفظ","Opened":"اتفتح","No saved projects yet.":"مفيش مشاريع محفوظة لسه.","Open which project?":"تفتح انهي مشروع؟","Project":"المشروع","Program":"المعاينة","Inspector":"المفتش","Timeline":"التايم لاين","Zoom":"تكبير","Fit":"ملائمة","Source":"المصدر","Look":"الشكل","Motion":"الحركة","Text":"النص","Shots":"اللقطات","Captions":"الكابشن","Transitions":"الانتقالات","Shortcuts":"الاختصارات","Keyboard shortcuts":"اختصارات الكيبورد","Play / Pause":"تشغيل / إيقاف","Step one frame":"إطار واحد","Previous / next shot":"اللقطة السابقة / التالية","Back 2 s / pause / forward 2 s":"رجوع ثانيتين / إيقاف / تقديم ثانيتين","Go to start / end":"للبداية / للنهاية","Mute":"كتم الصوت","Timeline zoom":"تكبير التايم لاين","Reel / Story / Stickman":"ريل / قصة / ستيكمان","This help":"المساعدة","shots":"لقطات","Local · free tools only":"خاص · أدوات مجانية فقط","Previous shot (Shift+←)":"اللقطة السابقة (Shift+←)","Back one frame (←)":"إطار للخلف (←)","Play / Pause (Space)":"تشغيل / إيقاف (Space)","Forward one frame (→)":"إطار للأمام (→)","Next shot (Shift+→)":"اللقطة التالية (Shift+→)","Mute (M)":"كتم (M)","Render":"ابدأ التصيير"};
 Object.assign(AR,AR2);
 function tts(){document.querySelectorAll('[data-tt]').forEach(e=>e.title=tr(e.dataset.tt))}
 function thumb(){const b=$({reel:'tr',story:'ts',stickman:'tk'}[M]),t=$('thumb');t.style.width=b.offsetWidth+'px';t.style.insetInlineStart=(document.dir=='rtl'||LANG=='ar'?(b.parentNode.offsetWidth-b.offsetLeft-b.offsetWidth):b.offsetLeft)+'px'}

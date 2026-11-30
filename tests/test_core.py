@@ -965,3 +965,39 @@ def test_no_zoom_by_default():
     d = {p.name: p.default for p in params.PARAMS} if hasattr(params, "PARAMS") else {}
     if d:
         assert d.get("zoom_style") == "none"
+
+
+def test_projects_roundtrip(tmp_path):
+    from o1montage import projects as P
+    st = {"mode": "reel", "fields": {"style": "hormozi", "zoom_style": "none"}, "overrides": {"2": {"speed": 2}}}
+    r = P.save("فيلم تجريبي ١", st, tmp_path)
+    assert r["name"] == "فيلم-تجريبي-١"
+    assert P.load("فيلم تجريبي ١", tmp_path)["state"] == st
+    P.save("فيلم تجريبي ١", {"mode": "story"}, tmp_path)
+    assert (tmp_path / "projects" / "فيلم-تجريبي-١.json.bak").is_file()
+    assert [x["name"] for x in P.listing(tmp_path)] == ["فيلم-تجريبي-١"]
+    # a name can never escape the folder
+    assert "/" not in P.slug("../../etc/passwd") and ".." not in P.slug("../../etc/passwd")
+    import pytest
+    with pytest.raises(ValueError):
+        P.slug("///")
+    with pytest.raises(FileNotFoundError):
+        P.load("nope", tmp_path)
+    assert P.delete("فيلم تجريبي ١", tmp_path) and not P.delete("فيلم تجريبي ١", tmp_path)
+
+
+def test_projects_http(tmp_path, monkeypatch):
+    import json, threading, urllib.request
+    from http.server import ThreadingHTTPServer
+    from o1montage import webui
+    monkeypatch.setattr(webui, "WORK", tmp_path)
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), webui.H); port = srv.server_address[1]
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        u = f"http://127.0.0.1:{port}"
+        req = urllib.request.Request(u + "/api/project/save", json.dumps({"name": "a b", "state": {"mode": "reel"}}).encode(), method="POST")
+        assert json.load(urllib.request.urlopen(req))["name"] == "a-b"
+        assert json.load(urllib.request.urlopen(u + "/api/projects"))["projects"][0]["name"] == "a-b"
+        assert json.load(urllib.request.urlopen(u + "/api/project?name=a-b"))["state"]["mode"] == "reel"
+    finally:
+        srv.shutdown()

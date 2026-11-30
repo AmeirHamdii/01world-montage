@@ -1,3 +1,17 @@
+# v0.25.0
+
+## English
+- Editor: Save and Open buttons. A project stores every setting, the source video path, mode and per-shot edits in one small JSON file under `~/01world-montage-projects/projects/` (set `O1M_WORK` to move it). Writes are atomic and the previous version is kept as `.json.bak`. Names can be Arabic, and a name can never point outside the folder. Media is not copied.
+- Proven: tests for save, load, backup, listing, path safety and the HTTP routes. A real headless Chrome run saved a story project with an Arabic idea, changed everything, reopened it, and the mode, text, language chip and checkbox all came back.
+- Limits: the file picker cannot be restored by the browser, so an uploaded music or background file must be chosen again (the video path is kept). Name entry uses a simple prompt for now.
+
+## العربية
+- المحرر: زرار حفظ وزرار فتح. المشروع بيخزن كل الإعدادات ومسار الفيديو والوضع وتعديلات كل لقطة في ملف JSON صغير في `~/01world-montage-projects/projects/` (غيّر `O1M_WORK` لتنقله). الكتابة آمنة (ملف مؤقت وبعدين استبدال) والنسخة السابقة بتفضل `.json.bak`. الاسم ممكن يكون عربي ومستحيل يشاور برة الفولدر. الميديا ما بتتنسخش.
+- اتثبت: اختبارات للحفظ والفتح والنسخة الاحتياطية والقائمة وأمان المسار وطلبات HTTP. وتجربة حقيقية في Chrome حفظت مشروع قصة بفكرة عربي، غيّرت كل حاجة، وفتحته: الوضع والنص واللغة والـcheckbox رجعوا.
+- حدود: المتصفح مش بيسمح بإرجاع ملفات الرفع، فملف الموسيقى أو الخلفية لازم يتختار تاني (مسار الفيديو بيتحفظ). اسم المشروع بيتكتب في نافذة بسيطة دلوقتي.
+
+---
+
 # v0.24.1
 
 ## English

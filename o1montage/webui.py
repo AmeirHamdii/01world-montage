@@ -92,6 +92,15 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, textlib.thumb_png(kind, ident, lang), "image/png")
             except Exception as e:
                 return self._send(400, {"error": str(e)})
+        if u.path == "/api/projects":
+            from . import projects
+            return self._send(200, {"projects": projects.listing(WORK)})
+        if u.path == "/api/project":
+            from . import projects
+            try:
+                return self._send(200, projects.load(parse_qs(u.query)["name"][0], WORK))
+            except Exception as e:
+                return self._send(404, {"error": str(e)})
         if u.path.startswith("/api/job/"):
             j = mcp_server.JOBS.get(u.path.rsplit("/", 1)[1])
             return self._send(200 if j else 404, j or {"error": "no such job"})
@@ -137,6 +146,12 @@ class H(BaseHTTPRequestHandler):
                 out = WORK / "edits" / f"{src.stem.split('.e')[0]}.e{int(time.time() * 1000)}.mp4"
                 d = edl.apply(src, out, b["segments"])
                 return self._send(200, {"output": str(out), "duration": round(d, 3), "size": f"{out.stat().st_size / 1e6:.1f} MB"})
+            if u.path in ("/api/project/save", "/api/project/delete"):
+                from . import projects
+                b = json.loads(raw or b"{}")
+                if u.path.endswith("save"):
+                    return self._send(200, projects.save(b["name"], b.get("state") or {}, WORK))
+                return self._send(200, {"deleted": projects.delete(b["name"], WORK)})
             if u.path == "/api/render":
                 return self._send(200, start_job(json.loads(raw or b"{}")))
         except Exception as e:

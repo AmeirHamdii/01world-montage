@@ -35,6 +35,6 @@ Build order:
 8. Agent mode in the editor: describe the edit, it builds the timeline (ideas from OpenMontage's pipeline).
 
 ### Editor UI/UX slice (planned, own branch)
-Goal: a timeline that feels professional. Order: (1) drag handles to trim and reorder on the timeline, snapping to cuts, beats and the playhead; (2) timeline zoom and scroll, fit-to-window; (3) real multi-track: overlay, music and voice tracks, track lock/mute, thumbnails and waveform on clips; (4) project save/open and a media bin; (5) polish: loading states, empty states, consistent spacing, small-screen layout, RTL pass, keyboard map; (6) a screenshot test per panel (Chrome headless) so layout bugs are caught before a push.
+Goal: a timeline that feels professional. Order: (1) drag handles to trim and reorder on the timeline, snapping to cuts, beats and the playhead; (2) timeline zoom and scroll, fit-to-window; (3) real multi-track: overlay, music and voice tracks, track lock/mute, thumbnails and waveform on clips; (4) project save/open (done in v0.25.0, branch project-save) and a media bin; (5) polish: loading states, empty states, consistent spacing, small-screen layout, RTL pass, keyboard map; (6) a screenshot test per panel (Chrome headless) so layout bugs are caught before a push.
 
 Gap table with who has each feature, whether we do and priority: [docs/GAPS.md](GAPS.md). P0 now: timeline editing with undo, project save, media bin, speed ramps, more tracks.
