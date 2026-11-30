@@ -1204,3 +1204,14 @@ def test_auto_punch_short_numbers_repeats_and_defaults():
     frame = np.full((480, 270, 3), 30, np.uint8)
     assert np.array_equal(A.frame_overlay(frame.copy(), 2, [], {}, BR),
                           A.frame_overlay(frame.copy(), 2, A.parse_items(A.auto_punch(words, 0), words), {}, BR))
+
+
+def test_accents_preserve_complete_audio_tail(tmp_path):
+    from o1montage import accents as A
+    v, out = tmp_path / "tail.mp4", tmp_path / "out.mp4"
+    subprocess.run([ffmpeg(), "-y", "-v", "error", "-f", "lavfi", "-i", "color=c=0x0E3A43:s=180x320:r=24:d=0.5",
+                    "-f", "lavfi", "-i", "sine=frequency=440:duration=0.65", "-c:v", "libx264", "-c:a", "aac", str(v)], check=True)
+    A.apply(v, out, [{"type": "punch", "at": 0.1, "text": "test"}])
+    def pcm(path):
+        return subprocess.check_output([ffmpeg(), "-v", "error", "-i", str(path), "-map", "0:a", "-f", "s16le", "-"])
+    assert pcm(v) == pcm(out)

@@ -1,3 +1,13 @@
+# v0.26.5
+
+## English
+- Preserve the complete copied audio in accents renders, including encoder padding or a tail beyond the final video frame. Removed the shortest-stream truncation. Regression test compares all decoded audio samples, including a deliberately longer audio track.
+
+## العربية
+- الاحتفاظ بالصوت المنسوخ كاملاً في ريندر التأكيدات، حتى لو آخره أو حشو الترميز بعد آخر فريم فيديو. اتشال القص على أقصر مسار. اختبار بيقارن كل عينات الصوت، بصوت أطول عمداً من الصورة.
+
+---
+
 # v0.26.4
 
 ## English

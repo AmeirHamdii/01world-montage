@@ -239,7 +239,7 @@ def apply(video, out, items, words=None, brand=None):
         raise FileNotFoundError(video)
     W, H = int(cap.get(3)), int(cap.get(4)); fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
     cmd = [ffmpeg(), "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", f"{fps}", "-i", "-", "-i", str(video),
-           "-map", "0:v", "-map", "1:a?", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-preset", "veryfast", "-c:a", "copy", "-shortest", str(out)]
+           "-map", "0:v", "-map", "1:a?", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-preset", "veryfast", "-c:a", "copy", str(out)]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     cache, n = {}, 0
     try:
