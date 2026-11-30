@@ -23,6 +23,12 @@ def main(argv=None):
     ap.add_argument("--version", action="version", version=__version__)
     sub = ap.add_subparsers(dest="cmd", required=True)
 
+    il = sub.add_parser("illustrate", help="local concept graphics, not free-form image generation")
+    il.add_argument("concept", help="growth/نمو, website/موقع, marketing/تسويق, idea/فكرة")
+    il.add_argument("-o", "--out", required=True, help="SVG, PNG or MP4")
+    il.add_argument("--size", type=int, default=720); il.add_argument("--seconds", type=float, default=3)
+    il.add_argument("--animate", action="store_true", help="animate bars/signals, no zoom; MP4 only")
+    il.add_argument("--transparent", action="store_true", help="transparent SVG/PNG")
     r = sub.add_parser("reel", help="raw video -> finished reel")
     r.add_argument("video"); r.add_argument("-o", "--out")
     r.add_argument("--style", default="hormozi"); r.add_argument("--lang", default="ar")
@@ -298,6 +304,9 @@ def main(argv=None):
         res = api.verify(a.video, duration=a.duration, size=sz, fps=a.fps, audio=(a.audio == "yes") if a.audio else None, lufs=a.lufs, max_mb=a.max_mb, tol_sec=a.tol_sec)
         _p(res)
         sys.exit(0 if res["ok"] else 2)
+    elif a.cmd == "illustrate":
+        from . import illustrate as IL
+        _p(IL.generate(a.concept, a.out, size=a.size, seconds=a.seconds, animate=a.animate, transparent=a.transparent))
     elif a.cmd == "lyric":
         from . import lyric as _ly
         _p(_ly.lyric(a.audio, a.lyrics, a.photos, a.out, size=tuple(int(x) for x in a.size.lower().split("x")), fps=a.fps, bpm=a.bpm, handle=a.handle,

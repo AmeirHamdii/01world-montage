@@ -1,9 +1,10 @@
-# Command reference (v0.27.0)
+# Command reference (v0.28.0)
 
 Generated from the program itself by `scripts/gen_commands.py`. Every command: `python -m o1montage <command> --help` (Windows: `.\01world-montage.cmd <command> --help`).
 
 | Command | What it does |
 |---|---|
+| `illustrate` | local concept graphics, not free-form image generation |
 | `reel` | raw video -> finished reel |
 | `story` | idea or script -> scenes with voiceover |
 | `tts` | voiceover only |
@@ -33,6 +34,26 @@ Generated from the program itself by `scripts/gen_commands.py`. Every command: `
 | `analyze` | measure the editing style of a reference video |
 | `stickman` | stickman animation from text commands: transparent WebM, GIF, MP4, or overlay on a video |
 | `ui` | open the local visual editor in your browser (Windows, Linux, macOS) |
+
+## illustrate
+
+```
+usage: 01world-montage illustrate [-h] -o OUT [--size SIZE]
+                                  [--seconds SECONDS] [--animate]
+                                  [--transparent]
+                                  concept
+
+positional arguments:
+  concept            growth/نمو, website/موقع, marketing/تسويق, idea/فكرة
+
+options:
+  -h, --help         show this help message and exit
+  -o OUT, --out OUT  SVG, PNG or MP4
+  --size SIZE
+  --seconds SECONDS
+  --animate          animate bars/signals, no zoom; MP4 only
+  --transparent      transparent SVG/PNG
+```
 
 ## reel
 

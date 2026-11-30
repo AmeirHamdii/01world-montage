@@ -1255,3 +1255,23 @@ def test_mcp_lyric_cutout_routes(monkeypatch):
         assert r["out"] == "o.mp4"
     assert seen[0][1]["photo_treatment"] == "auto"
     assert seen[1][1]["photo_treatment"] == "cutout"
+
+
+def test_illustrate_concepts_and_exports(tmp_path):
+    from o1montage import illustrate as I
+    from PIL import Image
+    import xml.etree.ElementTree as ET
+    for key in I.ALIASES:
+        assert I.resolve(I.ALIASES[key][-1]) == key
+        assert np.array_equal(np.array(I.image(key,128)), np.array(I.image(key,128)))
+        assert not np.array_equal(np.array(I.image(key,128,phase=0)), np.array(I.image(key,128,phase=1)))
+        ET.fromstring(I.svg(key))
+    p=tmp_path/"icon.png";I.generate("فكرة",p,size=128,transparent=True)
+    assert np.array(Image.open(p))[...,3].min()==0
+    r=mcp_server.call_tool("illustrate",dict(concept="نمو",output=str(tmp_path/"a.svg")))
+    assert r["concept"]=="growth"
+    with pytest.raises(ValueError):I.generate("a made-up prompt",tmp_path/"x.png")
+    with pytest.raises(ValueError):I.generate("idea",tmp_path/"x.mp4",size=15)
+    with pytest.raises(ValueError):I.generate("idea",tmp_path/"x.mp4",transparent=True)
+    v=tmp_path/"x.mp4";I.generate("growth",v,size=128,seconds=.5,animate=True)
+    assert qa.verify(v,size=(128,128),duration=.5,audio=False)["ok"]

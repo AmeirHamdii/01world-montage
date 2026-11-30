@@ -1,3 +1,15 @@
+# v0.28.0
+
+## English
+- New optional `illustrate` CLI/MCP prototype: four local concept illustrations, growth, website, marketing and idea. Original code, editable SVG, transparent PNG and silent MP4. Optional bar/signal animation, fixed framing. No external service or models.
+- Explicit concept dictionary, not arbitrary prompt-to-image. Unsupported concepts fail. No editor UI changes or new defaults.
+
+## العربية
+- نموذج اختياري جديد `illustrate` عبر CLI وMCP: أربع رسومات مفاهيم محلية، نمو وموقع وتسويق وفكرة. كود أصلي وتصدير SVG قابل للتعديل وPNG شفافة وMP4 صامت. تحريك أعمدة أو إشارات اختياري وكادر ثابت. من غير خدمة خارجية أو موديلات.
+- قاموس مفاهيم محدد، مش تحويل أي برومبت لصورة. المفهوم غير المدعوم بيترفض. مفيش تغيير للواجهة أو الافتراضيات.
+
+---
+
 # v0.27.0
 
 ## English
