@@ -279,7 +279,7 @@ class Scene:
         self.W, self.H = parse_size(spec.get("size"))
         self.fps = int(spec.get("fps", 30))
         self.duration = float(spec.get("duration", 6))
-        self.camera = spec.get("camera", "dolly-in")
+        self.camera = spec.get("camera", "static")
         self.strength = float(spec.get("camera_strength", 1.0))
         self.seed = int(spec.get("seed", 3))
         raw = spec.get("layers") or []
@@ -494,7 +494,7 @@ def load_spec(path):
     return spec
 
 
-def auto_spec(images, camera="dolly-in", size="vertical", duration=6.0, **kw):
+def auto_spec(images, camera="static", size="vertical", duration=6.0, **kw):
     """Quick scene from a list of images: the first is the background (far, covers the frame), the rest are spread from far to near."""
     images = [str(i) for i in images]
     layers = [{"image": images[0], "fit": "cover", "z": 1.0}]

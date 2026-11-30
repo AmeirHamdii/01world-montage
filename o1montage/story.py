@@ -113,7 +113,7 @@ def build_visual(spec, scene, idx, W, H, br, cache_objs):
     return cards.make_card("3d", W, H, br, "", mesh="cube"), None, "3d"
 
 
-TRANS = ["whip", "slide", "zoom", "glitch", "crossfade", "wipe"]
+TRANS = ["whip", "slide", "glitch", "crossfade", "wipe"]
 
 
 def make_story(script, out, style="hormozi", voice=tts.DEFAULT_VOICE, rate="+0%", music="auto", music_db=-17, outro=True,

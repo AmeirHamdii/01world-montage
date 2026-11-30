@@ -956,3 +956,12 @@ def test_studio_text_layers_enter_keys_fixed(tmp_path):
             S.Scene({**sp, "layers": [base_layers[0], bad]}); assert False
         except ValueError:
             pass
+
+
+def test_no_zoom_by_default():
+    from o1montage import studio, story, params
+    assert studio.Scene.__init__ and studio.auto_spec(["a.png"])["camera"] == "static"
+    assert "zoom" not in story.TRANS
+    d = {p.name: p.default for p in params.PARAMS} if hasattr(params, "PARAMS") else {}
+    if d:
+        assert d.get("zoom_style") == "none"

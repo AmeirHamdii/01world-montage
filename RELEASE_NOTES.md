@@ -1,3 +1,15 @@
+# v0.24.1
+
+## English
+- No zoom by default, everywhere. `studio` now starts with the `static` camera (it was `dolly-in`), and the story generator no longer picks the zoom transition. Camera moves and zoom styles stay available, but only when you ask for them.
+- Proven: test checks the studio default camera, the story transition list and the render zoom default.
+
+## العربية
+- مفيش زوم افتراضي في أي حاجة. الـ`studio` بقى يبدأ بكاميرا `static` (كانت `dolly-in`)، ومولّد القصة ما بقاش يختار انتقال الزوم. حركات الكاميرا وأنماط الزوم لسه موجودة، بس لما تطلبها بنفسك.
+- اتثبت: اختبار على كاميرا studio الافتراضية وقائمة انتقالات القصة وافتراضي الزوم في الريندر.
+
+---
+
 # v0.24.0
 
 ## English

@@ -4,7 +4,7 @@
 
 ```
 01world-montage studio --demo --size preview --camera orbit -o demo.mp4
-01world-montage studio --layers bg.jpg phone.png card.png sticker.png --camera dolly-in --duration 6 -o scene.mp4
+01world-montage studio --layers bg.jpg phone.png card.png sticker.png --duration 6 -o scene.mp4
 01world-montage studio --spec scene.yaml -o scene.mp4
 01world-montage studio --spec scene.yaml --still 2.5 -o frame.png     # فريم واحد تشوف بيه الشكل
 01world-montage studio --list                                         # الكاميرات والمقاسات
