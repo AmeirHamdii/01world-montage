@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "01world-montage"
-version = "0.23.0"
+version = "0.24.0"
 description = "Raw video or an idea in, a publish-ready Arabic reel out.."
 requires-python = ">=3.9"
 dependencies = ["numpy", "scipy", "pillow", "opencv-python-headless", "pyyaml", "fonttools", "edge-tts", "faster-whisper", "imageio-ffmpeg", "mediapipe"]

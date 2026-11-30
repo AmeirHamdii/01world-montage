@@ -1,0 +1,10 @@
+# Studio scene with Arabic title + handle on top of the demo layers (run with --demo).
+# Text comes from this file: write the reviewed text here, it is never taken from speech-to-text.
+size: preview
+duration: 6
+camera: orbit
+camera_strength: 0.8
+atmosphere: {fog: 0.3, light: 0.3, grain: 0.03, vignette: 0.35}
+layers:
+  - {text: "فكرتك تستاهل تبقى براند", y: -0.36, size: 0.085, color: "#F7F2E7", enter: {preset: rise, at: 0.4}, stagger: 0.12, fixed: true, until: 5.2}
+  - {text: "@01worldagency", y: 0.42, size: 0.05, color: "#FF8A70", enter: {preset: pop, at: 4.6}, fixed: true}

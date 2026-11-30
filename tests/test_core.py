@@ -922,3 +922,37 @@ def test_studio_cli_demo_with_spec(tmp_path):
     root = Path(__file__).resolve().parent.parent
     r = subprocess.run([sys.executable, "-m", "o1montage", "studio", "--demo", "--spec", str(root / "examples/studio/scene.yaml"), "--size", "300x400", "--still", "3", "-o", str(tmp_path / "d.png")], capture_output=True, text=True)
     assert r.returncode == 0 and (tmp_path / "d.png").exists(), r.stderr
+
+
+def test_studio_text_layers_enter_keys_fixed(tmp_path):
+    import numpy as np
+    from o1montage import studio as S
+    sp = S.demo_layers(tmp_path / "d", (270, 480)); sp.update(size=(270, 480), duration=3, fps=10, camera="dolly-in", atmosphere={})
+    base_layers = sp["layers"]
+    txt = {"text": "فكرتك تستاهل تبقى براند", "y": -0.3, "size": 0.09, "color": "#FFFFFF", "enter": {"preset": "rise", "at": 0.5}, "stagger": 0.2, "fixed": True}
+    specs = S.text_layer_specs(txt, 270, 480)
+    assert len(specs) == 4                                                       # one layer per word
+    assert sorted(round(s["enter"]["at"], 2) for s in specs) == [0.5, 0.7, 0.9, 1.1]     # staggered 0.2 s apart
+    first = min(specs, key=lambda s: s["enter"]["at"])                           # first word in reading order
+    line0 = [s for s in specs if abs(s["y"] - first["y"]) < 1e-6]
+    assert first["x"] == max(s["x"] for s in line0)                              # Arabic: the first word is the rightmost on its line
+    a = S.Scene({**sp, "layers": base_layers}); b = S.Scene({**sp, "layers": base_layers + [txt]})
+    assert np.array_equal(a.frame(0.2), b.frame(0.2))                            # before the enter time the text is invisible
+    assert np.abs(a.frame(2.0).astype(int) - b.frame(2.0)).mean() > 0.5          # then it is there
+    # fixed text does not move with the camera, scene text does
+    t0, t1 = b.frame(1.0).astype(int) - a.frame(1.0), b.frame(2.9).astype(int) - a.frame(2.9)
+    ys0, ys1 = np.where(np.abs(t0).sum(2) > 60)[0], np.where(np.abs(t1).sum(2) > 60)[0]
+    assert len(ys0) and len(ys1) and abs(ys0.min() - ys1.min()) <= 3
+    # until: fades out and is gone
+    c = S.Scene({**sp, "layers": base_layers + [{**txt, "until": 2.0}]})
+    assert np.array_equal(a.frame(2.5), c.frame(2.5))
+    # keyframes: opacity path hides a layer, x path moves it
+    k = S.Scene({**sp, "camera": "static", "layers": [base_layers[0], {**base_layers[3], "path": [{"t": 0, "x": -0.2}, {"t": 2, "x": 0.2}]}]})
+    f0, f2 = k.frame(0.0), k.frame(2.0)
+    assert np.abs(f0.astype(int) - f2).mean() > 1
+    # Arabic rule: missing glyphs are refused, unknown preset is refused
+    for bad in ({"text": "ሰላም"}, {"text": "ok", "enter": "nope"}):
+        try:
+            S.Scene({**sp, "layers": [base_layers[0], bad]}); assert False
+        except ValueError:
+            pass

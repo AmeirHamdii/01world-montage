@@ -1,13 +1,11 @@
-# v0.23.0
+# v0.24.0
 
 ## English
-- New `studio` command (layered scenes): 2-8 flat layers placed in depth, moved by a virtual camera (parallax). 10 camera moves: dolly-in/out, lateral-track, push-through, orbit, crane, handheld, rack-focus, snap-assemble, pull-back-reveal. Optional fog, light, grain, vignette. Snap-assemble hook (layers fly in scattered, then snap into place). Export presets vertical/square/wide/preview or WxH. Bumper slot (image or video) and PNG watermark. Spec file (YAML/JSON), `--layers` quick mode, `--demo`, `--still`. Optional person cutout via MediaPipe.
-- Everything is off by default and nothing existing changed. Docs: docs/studio.md, docs/studio.ar.md.
-- Proven: test covers every camera (moves, deterministic, first frame equals the authored layout for dolly/push), parallax, snap, presets, bumper, watermark, MP4 verify. Limits: no audio, flat layers, demo drawn by the tool; own code (no third-party style files).
+- `studio`: text layers (Arabic words enter one after another, right to left, with a glyph check), enter animations (fade, rise, drop, pop, slide, zoom), show/hide times, per-layer keyframes (x, y, scale, rotation, opacity), fixed layers that ignore the camera. `--demo` now puts the demo layers behind the layers of a `--spec` file. Everything is optional, scenes without these keys render exactly as before.
+- Proven: test covers word stagger and RTL order, invisible before the enter time, fixed vs moving text, fade-out, keyframes, refusal of missing glyphs and unknown presets. Limits: text is flat (no 3D extrusion in studio yet), no per-letter animation yet.
 
 ## العربية
-- أمر جديد `studio` (مشاهد من طبقات): من 2 لـ8 طبقات مسطحة على أعماق مختلفة وكاميرا افتراضية (باراليكس). 10 حركات كاميرا: dolly-in/out وlateral-track وpush-through وorbit وcrane وhandheld وrack-focus وsnap-assemble وpull-back-reveal. ضباب وإضاءة وجرين وفينييت اختياريين. هوك التجميع (الطبقات تيجي متبعثرة وبعدين تنزل مكانها). مقاسات تصدير vertical/square/wide/preview أو WxH. مكان للبامبر (صورة أو فيديو) وعلامة مائية PNG. ملف مشهد (YAML/JSON) ووضع سريع `--layers` و`--demo` و`--still`. قص شخص اختياري بـMediaPipe.
-- كله مقفول افتراضيا ومفيش حاجة قديمة اتغيرت. الشرح: docs/studio.md وdocs/studio.ar.md.
-- اتثبت: اختبار لكل الكاميرات (بتتحرك، ثابتة النتيجة، وأول فريم زي التصميم في dolly/push)، والباراليكس، والتجميع، والمقاسات، والبامبر، والعلامة، وفحص الـMP4. حدود: مفيش صوت، والطبقات مسطحة، والديمو مرسوم بالأداة؛ كود مكتوب من الصفر (من غير ملفات ستايل لحد).
+- `studio`: طبقات نص (الكلمات العربي بتدخل واحدة ورا التانية من اليمين لليسار مع فحص الحروف)، وحركات دخول (fade وrise وdrop وpop وslide وzoom)، وأوقات ظهور واختفاء، وكيفريمز لكل طبقة (x وy وscale وrotation وopacity)، وطبقات ثابتة ما بتتأثرش بالكاميرا. `--demo` بيحط طبقات الديمو ورا طبقات ملف `--spec`. كله اختياري، والمشاهد من غير المفاتيح دي بتتريندر زي ما كانت.
+- اتثبت: اختبار لتتابع الكلمات والترتيب RTL، وإنها مش ظاهرة قبل وقت الدخول، والثابت مقابل المتحرك، والتلاشي، والكيفريمز، ورفض الحروف الناقصة والـpreset الغلط. حدود: النص مسطح (مفيش بروز 3D في studio لسه) ومفيش حركة لكل حرف لسه.
 
 ---

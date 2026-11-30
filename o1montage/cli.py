@@ -294,9 +294,10 @@ def main(argv=None):
         try:
             if a.spec:
                 spec = _st.load_spec(a.spec)
-                if not spec.get("layers") and a.demo:
+                if a.demo:     # demo layers go behind the layers in the file (so a file can hold only text and settings)
                     import tempfile
-                    spec = {**spec, **{k: v for k, v in _st.demo_layers(tempfile.mkdtemp(prefix="o1studio-"), _st.parse_size(a.size or spec.get("size"))).items() if k == "layers" or k not in spec}}
+                    d = _st.demo_layers(tempfile.mkdtemp(prefix="o1studio-"), _st.parse_size(a.size or spec.get("size")))
+                    spec = {**d, **spec, "layers": d["layers"] + list(spec.get("layers") or [])}
             elif a.layers:
                 spec = _st.auto_spec(a.layers)
             elif a.demo:
