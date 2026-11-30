@@ -19,3 +19,6 @@ python -m o1montage lyric song.mp3 --lyrics lyrics.txt --photos photos/ -o out.m
 - Default set: 54 CC0 sounds from Kenney, bundled in `assets/sfx/` (free for any use). Built-in procedural sounds fill any role with no file.
 - Your own library: `--sfx-dir folder/`. Roles come from file and folder names (`whoosh`, `swoosh`, `click`, `pop`, `thump`, `impact`, `riser`, `jingle`, `stinger`). `--sfx-db` sets the level (default -3).
 - Licence rule: only CC0 sounds belong in this repo. Sounds that allow use inside finished videos only (for example Mixkit) must stay on your machine and be passed with `--sfx-dir`. Never commit them.
+
+## Static framing (v0.26.6)
+No automatic photo drift or rotation, no text scale pop and no outro zoom. Photos and text use fixed size and position while on screen; the signature only fades in. Phrase and scene changes remain cuts. This fixes the earlier preset to follow the no-zoom rule.

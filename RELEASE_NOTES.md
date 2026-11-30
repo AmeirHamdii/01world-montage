@@ -1,3 +1,15 @@
+# v0.26.6
+
+## English
+- Fix an older lyric-preset violation of the no-zoom rule: remove automatic photo drift/rotation, text scale pops and outro scaling. Static placements, hard phrase changes and signature fade only.
+- Regression test checks every layer placement in a real encode for fixed position, scale 1 and rotation 0.
+
+## العربية
+- إصلاح مخالفة قديمة لقاعدة منع الزوم في بريسيت الليريك: اتشالت حركة الصور ولفها التلقائي ونبض تكبير النص وتكبير التوقيع. مكان ثابت وتبديل عبارات بقطع، والتوقيع بتلاشي بس.
+- اختبار بيراجع كل مواضع العناصر في ريندر حقيقي: مكان ثابت، ومقياس 1، ودوران صفر.
+
+---
+
 # v0.26.5
 
 ## English

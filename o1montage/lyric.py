@@ -184,23 +184,20 @@ def lyric(audio_path, lyrics_file, photos, out, size=(720, 720), fps=24, bpm=Non
     def frame_fn(t):
         if t >= pl["t_outro"]:
             fr = np.zeros((H, W, 3), np.uint8); k = min(1, (t - pl["t_outro"]) / 0.5)
-            T.place_center(fr, sig, W // 2, H // 2, scale=0.6 + 0.4 * k, opacity=k); return fr
+            T.place_center(fr, sig, W // 2, H // 2, opacity=k); return fr
         i = max(0, int(np.searchsorted(times, t, side="right")) - 1)
         e = ev[i]; s = scenes[e["scene"]]
         if t >= pl["t_breather"]:                 # breather: one empty beat, no text, no photo
             fr = s["bg"].copy(); return streaks(fr, t)
         fr = s["bg"].copy()
-        ts = t - times[0]
-        # photo drifts slowly, tilted per scene
-        k = (t - times[0]) / max(total, 1)
-        px = int(W * (0.30 + 0.4 * ((e["scene"] % 2)) + 0.03 * np.sin(t * 0.9))); py = int(H * (0.38 + 0.12 * s["pos"][1]))
-        T.place_center(fr, s["photo"], px, py, scale=1.0, rot=(-6 if e["scene"] % 2 else 5) + 1.5 * np.sin(t * 1.1))
-        # text block: pop on its beat, position rotates every beat
-        a_ = t - e["t"]; pop = 1.0 + 0.30 * max(0.0, 1 - a_ / 0.16) if a_ >= 0 else 1.0
+        # Static framing: no automatic drift, rotation, scale pop or camera move.
+        px = int(W * (0.30 + 0.4 * (e["scene"] % 2)))
+        py = int(H * (0.38 + 0.12 * s["pos"][1]))
+        T.place_center(fr, s["photo"], px, py)
         slot = [(0.5, 0.78), (0.42, 0.18), (0.6, 0.55), (0.35, 0.7)][i % 4]
-        wl = min(texts[i].shape[1] * pop, W * 0.95) * 1.06   # keep the whole block inside the frame, whatever its width
+        wl = min(texts[i].shape[1], W * 0.95)
         cx = float(np.clip(W * slot[0], wl / 2 + 6, W - wl / 2 - 6))
-        T.place_center(fr, texts[i], int(cx), int(H * slot[1]), scale=pop, rot=(-5, 4, -3, 6)[i % 4])
+        T.place_center(fr, texts[i], int(cx), int(H * slot[1]))
         return streaks(fr, t)
 
     tmp = Path(out).with_suffix(".silent.mp4")

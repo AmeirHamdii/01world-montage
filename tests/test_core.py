@@ -811,9 +811,15 @@ def test_commands_doc_is_up_to_date():
         assert f"## {cmd}\n" in g.render()
 
 
-def test_lyric_edit_preset(tmp_path):
+def test_lyric_edit_preset(tmp_path, monkeypatch):
     import cv2, numpy as np
     from o1montage import lyric, audio as A, qa
+    placements = []
+    original = lyric.T.place_center
+    def record(dst, layer, cx, cy, **kw):
+        placements.append((id(layer), cx, cy, kw.get("scale", 1.0), kw.get("rot", 0.0)))
+        return original(dst, layer, cx, cy, **kw)
+    monkeypatch.setattr(lyric.T, "place_center", record)
     wav = tmp_path / "s.wav"; A.save_wav(wav, A.to_stereo(A.synth_music(12, bpm=112, mood="hype")))
     ph = tmp_path / "ph"; ph.mkdir()
     for i, c in enumerate([(200, 80, 60), (60, 160, 200)]):
@@ -822,6 +828,10 @@ def test_lyric_edit_preset(tmp_path):
     out = tmp_path / "o.mp4"
     r = lyric.lyric(wav, txt, ph, out, size=(270, 270), fps=12, scene_beats=2)
     assert r["phrases"] == 5 and r["scenes"] == 3 and 80 < r["bpm"] < 140
+    assert placements and all(scale == 1.0 and rot == 0.0 for _, _, _, scale, rot in placements)
+    # Each layer's centre is fixed across every appearance, including the outro.
+    for layer_id in {p[0] for p in placements}:
+        assert len({(x, y) for lid, x, y, _, _ in placements if lid == layer_id}) == 1
     v = qa.verify(out, duration=r["duration"], size=(270, 270), fps=12, audio=True)
     assert v["ok"], v
     pl = lyric.plan(["a", "b", "c"], np.arange(0, 10, 0.5), 2)                       # phrase i on beat i, one breather beat, then outro
