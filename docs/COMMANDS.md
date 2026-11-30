@@ -1,4 +1,4 @@
-# Command reference (v0.26.3)
+# Command reference (v0.26.4)
 
 Generated from the program itself by `scripts/gen_commands.py`. Every command: `python -m o1montage <command> --help` (Windows: `.\01world-montage.cmd <command> --help`).
 
@@ -621,8 +621,9 @@ options:
 
 ```
 usage: 01world-montage accents [-h] [-o OUT] [--words WORDS] [--spec SPEC]
-                               [--punch PUNCH] [--stroke STROKE] [--check]
-                               [--auto-place] [--replace-caption]
+                               [--punch PUNCH] [--stroke STROKE]
+                               [--auto-punch N] [--check] [--auto-place]
+                               [--replace-caption]
                                video
 
 positional arguments:
@@ -638,6 +639,8 @@ options:
   --punch PUNCH      word to show large when spoken (repeat). Needs --words
   --stroke STROKE    SECONDS:X,Y,W,H[:shape] hand-drawn stroke, box as
                      fractions, shape underline|circle|box|scribble (repeat)
+  --auto-punch N     also punch up to N words picked from the word timings
+                     (numbers first, then long words, 3 s apart)
   --check            do not render: report items that crowd existing content
                      (24px gap at 720 wide) or leave the 20-78% band
   --auto-place       move colliding punch words to a free spot inside the

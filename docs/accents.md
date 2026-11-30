@@ -39,3 +39,7 @@ A punch word takes the place of the caption pill that is on screen at that word.
 
 ## From an agent (MCP)
 `add_accents` (video, items, optional words, check_only, auto_place, replace_caption) and `plan_cuts` (words, optional video to check, changes) expose the same tools. A punch word with no legal place returns an `error` with the report and renders nothing.
+
+## Optional word suggestions
+`--auto-punch 3` adds up to three punches from the reviewed word timings. Numbers rank first (including short Arabic-Indic numbers), then longer words. Picks start after 0.8 s and are at least 3 s apart. This is a length/number heuristic, not an understanding of meaning. Inspect the picks with `--check` before rendering; use explicit `--punch` or a spec for editorial choices and meaningful caption pills. Off by default (`0`), no zoom. Normal crowding and caption-replacement rules still apply.
+Stroke colours accept a brand colour name or exactly `#RRGGBB`; invalid colours fail before rendering.

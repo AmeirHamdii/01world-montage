@@ -88,6 +88,7 @@ def parse_items(items, words):
             if not (isinstance(b, (list, tuple)) and len(b) == 4 and all(0 <= float(v) <= 1 for v in b)):
                 raise ValueError(f"item {i + 1}: stroke needs box [x, y, w, h] as fractions of the frame (0 to 1)")
             d["dur"] = float(it.get("dur", 1.0))
+            _color(it.get("color", "coral"), load_brand())
             d["end"] = d["start"] + d["dur"] + float(it.get("hold", 1.2))
         out.append(d)
     return out
@@ -169,6 +170,40 @@ def _clamp(cx, cy, w, h, W, H):
     return cx, cy
 
 
+def _color(c, brand):
+    """A brand colour name (coral, mint, sand...) or #RRGGBB."""
+    c = str(c)
+    if c in brand and str(brand[c]).startswith("#"):
+        return hex2rgb(brand[c])
+    if re.fullmatch(r"#[0-9a-fA-F]{6}", c):
+        return hex2rgb(c)
+    raise ValueError(f"unknown colour '{c}': use a brand colour name or #RRGGBB")
+
+
+def auto_punch(words, n=3, min_gap=3.0, skip_start=0.8):
+    """Pick up to n words worth a punch: numbers first, then the longest words, at least min_gap seconds apart.
+    A suggestion from the reviewed text; you can always list the words yourself."""
+    from .textfx import parse_number
+    if n <= 0:
+        return []
+    scored, seen = [], {}
+    for w in words:
+        t = _norm(w["w"])
+        seen[t] = seen.get(t, 0) + 1
+        numeric = parse_number(w["w"]) is not None
+        if w["start"] < skip_start or (not numeric and len(t) < 4):
+            continue
+        scored.append(((numeric, len(t)), w, seen[t]))
+    picked = []
+    for _, w, nth in sorted(scored, key=lambda x: x[0], reverse=True):
+        if all(abs(w["start"] - p[0]["start"]) >= min_gap for p in picked):
+            picked.append((w, nth))
+        if len(picked) >= n:
+            break
+    return [{"type": "punch", "word": w["w"], "nth": nth}
+            for w, nth in sorted(picked, key=lambda x: x[0]["start"])]
+
+
 def frame_overlay(frame_rgb, t, items, cache, brand):
     H, W = frame_rgb.shape[:2]
     for k, it in enumerate(items):
@@ -188,7 +223,7 @@ def frame_overlay(frame_rgb, t, items, cache, brand):
             if k not in cache:
                 cache[k] = stroke_path(it.get("shape", "circle"), it["box"], W, H, int(it.get("seed", 1)), it.get("dir", "rtl") == "rtl")
             lay = np.zeros((H, W, 4), np.uint8)
-            col = hex2rgb(brand.get(it.get("color", "coral"), it.get("color", "#FF8A70")) if not str(it.get("color", "coral")).startswith("#") else it["color"])
+            col = _color(it.get("color", "coral"), brand)
             draw_stroke(lay, cache[k], ease_in_out(min(1.0, u / it["dur"])), col, max(5, int(H * float(it.get("width", 0.007)))))
             fade = min(1.0, (it["end"] - t) / 0.25)
             T.blend(frame_rgb, lay, 0, 0, fade)

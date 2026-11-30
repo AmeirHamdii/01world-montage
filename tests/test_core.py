@@ -1172,3 +1172,35 @@ def test_mcp_accents_and_cuts(tmp_path):
     words = [{"w": f"w{i}", "start": i * 0.5, "end": i * 0.5 + 0.4} for i in range(20)]
     c = M.call_tool("plan_cuts", {"words": words, "video": str(v)})
     assert c["cuts"][0]["t"] == 0 and any(w["kind"] == "long_shot" for w in c["warnings"])
+
+
+def test_auto_punch_and_colour():
+    import pytest
+    from o1montage import accents as A
+    words = [{"w": "هو", "start": 0.1, "end": 0.3}, {"w": "فكرتك", "start": 1.0, "end": 1.5}, {"w": "تستاهل", "start": 1.6, "end": 2.1},
+             {"w": "١٠٠٠", "start": 2.2, "end": 2.6}, {"w": "براند", "start": 6.0, "end": 6.5}, {"w": "دلوقتي", "start": 6.6, "end": 7.0}]
+    got = A.auto_punch(words, 2)
+    assert [g["word"] for g in got] == ["١٠٠٠", "دلوقتي"]
+    ts = [A.find_word(words, g["word"], g["nth"])["start"] for g in got]
+    assert ts == sorted(ts) and all(b - a >= 3.0 for a, b in zip(ts, ts[1:])) and all(t >= 0.8 for t in ts)
+    A.parse_items(got, words)                                           # the picks are valid items
+    assert A.auto_punch(words, 0) == []
+    with pytest.raises(ValueError):
+        A.parse_items([{"type": "stroke", "at": 1, "box": [.1, .1, .2, .1], "color": "pink-ish"}], None)
+    A.parse_items([{"type": "stroke", "at": 1, "box": [.1, .1, .2, .1], "color": "#FF8A70"}, {"type": "stroke", "at": 1, "box": [.1, .1, .2, .1], "color": "mint"}], None)
+
+
+def test_auto_punch_short_numbers_repeats_and_defaults():
+    from o1montage import accents as A
+    words = [{"w": "براند", "start": 0.1, "end": 0.4},
+             {"w": "براند", "start": 1.0, "end": 1.4},
+             {"w": "٥", "start": 5.0, "end": 5.4},
+             {"w": "longestnonnumberwordintest", "start": 5.5, "end": 5.8}]
+    assert A.auto_punch(words, 2) == [
+        {"type": "punch", "word": "براند", "nth": 2},
+        {"type": "punch", "word": "٥", "nth": 1}]
+    assert A.auto_punch([], 3) == []
+    assert A.auto_punch(words, -1) == []
+    frame = np.full((480, 270, 3), 30, np.uint8)
+    assert np.array_equal(A.frame_overlay(frame.copy(), 2, [], {}, BR),
+                          A.frame_overlay(frame.copy(), 2, A.parse_items(A.auto_punch(words, 0), words), {}, BR))

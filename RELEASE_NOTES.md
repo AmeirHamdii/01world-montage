@@ -1,3 +1,17 @@
+# v0.26.4
+
+## English
+- Optional `accents --auto-punch N`: suggest numbers first, then longer words, at least 3 seconds apart. Uses reviewed timings, not raw transcription. Off by default, no zoom. Suggestions need editorial review, not semantic keyword detection.
+- Validate stroke colours before rendering. Package metadata now matches the release version.
+- Proven: 107 tests; a 12.4 s Arabic voice fixture rendered with three suggested punches, visual frames inspected. Dense real-reel checks correctly refuse the suggestions when there is no room.
+
+## العربية
+- `accents --auto-punch N` اختياري: بيقترح الأرقام الأول وبعدها الكلمات الأطول، بفاصل 3 ثواني على الأقل. من توقيت نص مراجع، مش تفريغ خام. مقفول افتراضياً، من غير زوم. الاقتراحات محتاجة مراجعة تحريرية؛ مش كشف دلالي للكلمات المهمة.
+- فحص لون الخط قبل الريندر. رقم إصدار الحزمة بقى مطابق لرقم الإصدار الحالي.
+- اتثبت: 107 اختبارات؛ ريندر 12.4 ثانية بصوت عربي و3 كلمات مقترحة، والفريمات اتراجعت بالعين. فحص الريل الحقيقي المزدحم رفض الاقتراحات صح لما مفيش مكان.
+
+---
+
 # v0.26.3
 
 ## English
