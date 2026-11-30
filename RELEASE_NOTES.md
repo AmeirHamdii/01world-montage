@@ -1,3 +1,15 @@
+# v0.26.2
+
+## English
+- `accents --replace-caption`: a punch word takes the place of the caption pill on screen at that word, covers it until it leaves, never touches a card or text (24 px gap at 720 wide, 20-78% band). No legal place: the run fails and renders nothing; `--check` exits 1. `keep_caption: true` keeps a meaningful pill and drops the punch word. The 24 px rule now ignores soft glows and counts outlines and text.
+- Proven: tests for covering the whole pill, the no-room failure, no pill at all, keep_caption, exit codes, and a refused render. Real run on the 22.8 s reel: one of two punch words fit; the other failed correctly because its pill sits closer than 24 px to a card.
+
+## العربية
+- `accents --replace-caption`: الكلمة الكبيرة بتاخد مكان الـpill اللي على الشاشة وقت الكلمة وتغطيه لحد ما يمشي، وما بتلمسش كارت ولا نص (24 بكسل على عرض 720، ونطاق 20-78%). لو مفيش مكان قانوني الأمر بيفشل ومابيرندرش، و`--check` كود الخروج 1. و`keep_caption: true` بيسيب الـpill اللي له معنى ويشيل الكلمة الكبيرة. قاعدة الـ24 بكسل بقت تتجاهل الإضاءة الناعمة وتحسب الحدود والنص.
+- اتثبت: اختبارات لتغطية الـpill كله وفشل عدم وجود مكان وغياب الـpill وkeep_caption وأكواد الخروج ورفض الريندر. وتجربة حقيقية على الريل 22.8 ثانية: كلمة من اتنين دخلت، والتانية فشلت صح لأن الـpill بتاعها أقرب من 24 بكسل لكارت.
+
+---
+
 # v0.26.1
 
 ## English

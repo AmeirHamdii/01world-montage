@@ -1,4 +1,4 @@
-# Command reference (v0.26.1)
+# Command reference (v0.26.2)
 
 Generated from the program itself by `scripts/gen_commands.py`. Every command: `python -m o1montage <command> --help` (Windows: `.\01world-montage.cmd <command> --help`).
 
@@ -622,7 +622,7 @@ options:
 ```
 usage: 01world-montage accents [-h] [-o OUT] [--words WORDS] [--spec SPEC]
                                [--punch PUNCH] [--stroke STROKE] [--check]
-                               [--auto-place]
+                               [--auto-place] [--replace-caption]
                                video
 
 positional arguments:
@@ -642,6 +642,11 @@ options:
                      (24px gap at 720 wide) or leave the 20-78% band
   --auto-place       move colliding punch words to a free spot inside the
                      content band when one exists
+  --replace-caption  a punch word takes the place of the caption pill on
+                     screen at that word (covers it for its whole time). Fails
+                     if there is no legal place. Add keep_caption: true to an
+                     item when its pill carries meaning: the punch word is
+                     dropped instead
 ```
 
 ## rhythm

@@ -155,6 +155,7 @@ def main(argv=None):
     ac.add_argument("--stroke", action="append", default=[], help="SECONDS:X,Y,W,H[:shape] hand-drawn stroke, box as fractions, shape underline|circle|box|scribble (repeat)")
     ac.add_argument("--check", action="store_true", help="do not render: report items that crowd existing content (24px gap at 720 wide) or leave the 20-78%% band")
     ac.add_argument("--auto-place", action="store_true", help="move colliding punch words to a free spot inside the content band when one exists")
+    ac.add_argument("--replace-caption", action="store_true", help="a punch word takes the place of the caption pill on screen at that word (covers it for its whole time). Fails if there is no legal place. Add keep_caption: true to an item when its pill carries meaning: the punch word is dropped instead")
     rh = sub.add_parser("rhythm", help="propose cut points on phrase starts from word timings; warn about shots that run too long")
     rh.add_argument("--words", required=True); rh.add_argument("--total", type=float, help="video length in seconds (default: end of last word)")
     rh.add_argument("--hook-seconds", type=float, default=6.0); rh.add_argument("--hook-every", type=float, default=1.5); rh.add_argument("--body-every", type=float, default=3.0)
@@ -409,14 +410,25 @@ def main(argv=None):
             for sx in a.stroke:
                 parts = sx.split(":")
                 items.append({"type": "stroke", "at": float(parts[0]), "box": [float(v) for v in parts[1].split(",")], **({"shape": parts[2]} if len(parts) > 2 else {})})
-            if a.check or a.auto_place:
+            if a.check or a.auto_place or a.replace_caption:
                 parsed = _ac.parse_items(items, words)
+                if a.replace_caption:
+                    for it in parsed:
+                        if it["kind"] == "punch" and not it.get("keep_caption"):
+                            it["replace"] = True
                 rep = _ac.crowding(a.video, parsed, words, auto_place=a.auto_place)
                 if a.check:
-                    _p(rep); sys.exit(0)
-                items = parsed
+                    _p(rep); sys.exit(1 if any(r.get("failed") for r in rep) else 0)
+                bad = [r for r in rep if r.get("failed")]
+                if bad:
+                    _p(rep)
+                    sys.exit("error: " + str(len(bad)) + " punch word(s) have no legal place (24 px gap, 20-78% band); nothing was rendered. Move or remove them.")
+                keep = [it for it in parsed if not it.get("dropped")]
+                items = keep
                 for it in items:
                     it["type"] = it["kind"]
+                    if it.get("replace"):
+                        it["until"] = it["end"]
             _p(_ac.apply(a.video, a.out, items, words))
         except (ValueError, FileNotFoundError, RuntimeError, IndexError) as e:
             sys.exit(f"error: {e}")

@@ -79,6 +79,8 @@ def parse_items(items, words):
             if not str(d["text"]).strip():
                 raise ValueError(f"item {i + 1}: punch needs text or a spoken word")
             d["end"] = max(e + 0.15, d["start"] + float(it.get("min_dur", 0.7))) + float(it.get("hold", 0))
+            if "until" in it:   # set by --replace-caption: stay until the pill it covers is gone
+                d["end"] = float(it["until"])
         else:
             if it.get("shape", "circle") not in SHAPES:
                 raise ValueError(f"item {i + 1}: shape must be one of {', '.join(SHAPES)}")
@@ -133,7 +135,7 @@ def draw_stroke(layer, pts, frac, color, width):
         cv2.line(layer, tuple(int(v) for v in pts[i - 1]), tuple(int(v) for v in pts[i]), (*color, 255), wd, cv2.LINE_AA)
 
 
-def punch_layer(text, W, H, brand, size=0.085, max_w=0.86):
+def punch_layer(text, W, H, brand, size=0.085, max_w=0.86, min_wh=None):
     col_t, col_p, col_c = hex2rgb(brand["sand"]), hex2rgb(brand["petrol"]), hex2rgb(brand["coral"])
     wd = T.render_word(text, brand["font_display"], int(H * size), fill=col_t, stroke=0)
     ys, xs = np.nonzero(wd[..., 3] > 8)           # trim the font's empty padding so the plate hugs the word
@@ -147,8 +149,13 @@ def punch_layer(text, W, H, brand, size=0.085, max_w=0.86):
         wd = cv2.resize(wd, (int(pw * s), int(ph * s)), interpolation=cv2.INTER_AREA)
         ph, pw = wd.shape[:2]
         cw, ch = pw + 2 * padx, ph + 2 * pady + int(H * 0.012)
-    card = T.rounded_rect(cw, ch, int(H * 0.022), col_p, 242)
-    T.alpha_over_rgba(card, wd, padx, pady)
+    ox = oy = 0
+    if min_wh:   # must fully cover the caption pill it replaces
+        mw, mh = int(min_wh[0]), int(min_wh[1])
+        ox, oy = max(0, (mw - cw) // 2), max(0, (mh - ch) // 2)
+        cw, ch = max(cw, mw), max(ch, mh)
+    card = T.rounded_rect(cw, ch, int(H * 0.022), col_p, 255 if min_wh else 242)
+    T.alpha_over_rgba(card, wd, padx + ox, pady + oy)
     bar_h = max(4, int(H * 0.006))
     card[ch - bar_h - int(H * 0.008):ch - int(H * 0.008), int(cw * 0.18):int(cw * 0.82), :3] = col_c
     card[ch - bar_h - int(H * 0.008):ch - int(H * 0.008), int(cw * 0.18):int(cw * 0.82), 3] = 255
@@ -170,7 +177,7 @@ def frame_overlay(frame_rgb, t, items, cache, brand):
         u = t - it["start"]
         if it["kind"] == "punch":
             if k not in cache:
-                cache[k] = punch_layer(it["text"], W, H, brand, float(it.get("size", 0.085)))
+                cache[k] = punch_layer(it["text"], W, H, brand, float(it.get("size", 0.085)), min_wh=it.get("cover_px"))
             lay = cache[k]
             a_in = min(1.0, u / 0.14); a_out = min(1.0, (it["end"] - t) / 0.15)
             rise = (1 - ease_out_cubic(a_in)) * H * 0.018
@@ -235,7 +242,7 @@ def _shapes(frame_bgr, scale):
     """Filled outlines of anything with a clear edge (cards, pills, text blocks), so static content counts as occupied."""
     g = cv2.GaussianBlur(cv2.cvtColor(cv2.resize(frame_bgr, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY), (3, 3), 0)
     e = cv2.Canny(g, 25, 75)
-    e = cv2.morphologyEx(e, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)))
+    e = cv2.morphologyEx(e, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3)))
     cs, _ = cv2.findContours(e, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     out = np.zeros(g.shape, np.uint8)
     cv2.drawContours(out, cs, -1, 1, -1)
@@ -250,8 +257,8 @@ def occupancy(video, windows, thr=10, scale=0.25, gap_720=GAP_720):
         raise FileNotFoundError(video)
     fps = cap.get(cv2.CAP_PROP_FPS) or 30.0; W = cap.get(3)
     bg = _bg(cap, scale=scale)
-    g = max(1, int(round(gap_720 * W / 720 * scale)))
-    ker = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * g + 1, 2 * g + 1))
+    g = int(round(gap_720 * W / 720 * scale))
+    ker = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * max(g, 0) + 1, 2 * max(g, 0) + 1))
     out = []
     for t0, t1 in windows:
         m = np.zeros(bg.shape[:2], np.uint8)
@@ -265,14 +272,14 @@ def occupancy(video, windows, thr=10, scale=0.25, gap_720=GAP_720):
                 m |= _shapes(f, scale)      # also content that never changes (a card that is on screen the whole clip)
             t += 0.2
         m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
-        out.append(cv2.dilate(m, ker))
+        out.append(cv2.dilate(m, ker) if g > 0 else m)
     cap.release()
     return out
 
 
 def _bbox_px(it, W, H, brand):
     if it["kind"] == "punch":
-        lay = punch_layer(it["text"], W, H, brand, float(it.get("size", 0.085)))
+        lay = punch_layer(it["text"], W, H, brand, float(it.get("size", 0.085)), min_wh=it.get("cover_px"))
         w, h = lay.shape[1], lay.shape[0]
         px, py = it.get("pos", [0.5, 0.5])
         cx, cy = _clamp(px * W, py * H, w, h, W, H)
@@ -290,9 +297,22 @@ def crowding(video, items, words=None, brand=None, auto_place=False):
     its = parse_items(items, words) if items and "kind" not in items[0] else items
     cap = cv2.VideoCapture(str(video)); W, H = int(cap.get(3)), int(cap.get(4)); cap.release()
     scale = 0.25
-    masks = occupancy(video, [(i["start"], i["end"]) for i in its], scale=scale)
     reports = []
+    for it in its:   # replace-caption plans first: they can lengthen the item
+        if it["kind"] == "punch" and it.get("keep_caption"):
+            it["dropped"] = True
+        elif it["kind"] == "punch" and it.get("replace"):
+            it["plan"] = replace_plan(video, it, brand)
+    masks = occupancy(video, [(i["start"], i["end"]) for i in its], scale=scale)
     for it, m in zip(its, masks):
+        base = {"type": it["kind"], "word": it["spoken"], "start": round(it["start"], 2), "end": round(it["end"], 2)}
+        if it.get("dropped"):
+            reports.append({**base, "problems": [], "dropped": "the caption pill carries meaning (keep_caption), so the punch word is removed", "failed": False}); continue
+        if it.get("plan") is not None:
+            pl = it["plan"]
+            reports.append({**base, "problems": [] if pl["ok"] else [pl["problem"]], "replaces_pill": pl.get("pill_px"), "plate_px": pl.get("plate_px"),
+                            "failed": not pl["ok"]})
+            continue
         x, y, w, h = _bbox_px(it, W, H, brand)
         def hit(x_, y_):
             a, b2 = max(0, int(y_ * scale)), min(m.shape[0], int((y_ + h) * scale) + 1)
@@ -318,5 +338,102 @@ def crowding(video, items, words=None, brand=None, auto_place=False):
                 r["free_center_y"] = None
         elif n:   # strokes are meant to touch the thing they mark: report the contact, never move them
             r["note"] = "touches existing content (expected for a stroke that marks an element)"
+        r["failed"] = it["kind"] == "punch" and bool(r["problems"]) and "moved_to" not in r
         reports.append(r)
     return reports
+
+
+# ---------- replace the caption pill ----------
+def _raw(cap, bg, t, fps, scale=0.25, thr=10, outlines_only=False):
+    cap.set(cv2.CAP_PROP_POS_FRAMES, int(t * fps)); ok, f = cap.read()
+    if not ok:
+        return None
+    if outlines_only:   # soft glows and shadows do not count as content for the 24 px rule, outlines and text do
+        return cv2.morphologyEx(_shapes(f, scale), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    d = np.abs(cv2.resize(f, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA).astype(np.int16) - bg).max(2)
+    m = (d > thr).astype(np.uint8) | _shapes(f, scale)
+    return cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+
+
+def replace_plan(video, it, brand, scale=0.25):
+    """Find the caption pill that is on screen when this punch word is spoken and plan to take its place: same centre, the plate
+    covers the whole pill for the pill's whole time on screen, and keeps the 24 px gap (at 720 wide) from everything else.
+    Returns {"ok": bool, "problem": str|None, ...}. A pill is a wide, short, rounded label (width at least 2.6x its height)."""
+    cap = cv2.VideoCapture(str(video))
+    if not cap.isOpened():
+        raise FileNotFoundError(video)
+    W, H = int(cap.get(3)), int(cap.get(4)); fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
+    bg = _bg(cap, scale=scale)
+    sc = 1 / scale
+    t0, t1 = it["start"], it["end"]
+    def masks(a, b):
+        out, t = [], a
+        while t <= b + 1e-6:
+            m = _raw(cap, bg, t, fps, scale, outlines_only=True)
+            if m is not None:
+                out.append((t, m))
+            t += 0.1
+        return out
+    ms = masks(max(0, t0 - 0.1), t1)
+    if not ms:
+        cap.release(); return {"ok": False, "problem": "no frames in the item window"}
+    # pills: closed outlines that are wide and short, inside the content band (found on the full-size frame at the middle of the window)
+    tm = ms[len(ms) // 2][0]
+    cap.set(cv2.CAP_PROP_POS_FRAMES, int(tm * fps)); ok, fr = cap.read()
+    g0 = cv2.GaussianBlur(cv2.cvtColor(fr, cv2.COLOR_BGR2GRAY), (3, 3), 0)
+    e0 = cv2.morphologyEx(cv2.Canny(g0, 30, 90), cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
+    cs, _ = cv2.findContours(e0, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
+    cands = []
+    for c in cs:
+        x, y, w, h = cv2.boundingRect(c)
+        if 0.022 * H <= h <= 0.075 * H and w >= 2.6 * h and w >= 0.22 * W and BAND[0] * H <= y and y + h <= BAND[1] * H:
+            if not any(abs(x - a) < 0.02 * W and abs(y - b) < 0.02 * H for a, b, _, _ in cands):
+                cands.append((x, y, w, h))
+            else:   # keep the outer outline of a double edge
+                cands = [(min(a, x), min(b, y), max(w, cw), max(h, ch)) if abs(x - a) < 0.02 * W and abs(y - b) < 0.02 * H else (a, b, cw, ch) for a, b, cw, ch in cands]
+    if not cands:
+        cap.release(); return {"ok": False, "problem": "no caption pill on screen at this word"}
+    want = it.get("pos", [0.5, 0.7])[1] * H
+    px, py, pw, ph = min(cands, key=lambda c: abs(c[1] + c[3] / 2 - want))
+    pad = 0.0025 * H
+    bx0, by0, bx1, by1 = px - pad, py - pad, px + pw + pad, py + ph + pad
+    ref = g0[int(by0):int(by1), int(bx0):int(bx1)].astype(np.float32)
+    def same(t):   # the pill is still there when its own pixels look like they did at the word
+        cap.set(cv2.CAP_PROP_POS_FRAMES, int(t * fps)); ok, f2 = cap.read()
+        if not ok:
+            return False
+        cur = cv2.cvtColor(f2, cv2.COLOR_BGR2GRAY)[int(by0):int(by1), int(bx0):int(bx1)].astype(np.float32)
+        return cur.shape == ref.shape and float(np.abs(cur - ref).mean()) < 9
+    end = tm
+    t = tm
+    while t < tm + 5.0 and same(t):
+        end = t + 0.1; t += 0.1
+    t = tm   # and how long it has been there, so the plate can take over from the word
+    it["end"] = max(t1, end)
+    ms = masks(max(0, t0 - 0.1), it["end"])
+    rest = np.zeros_like(ms[0][1])
+    for _, m in ms:
+        rest |= m
+    a, b2, c, d = int(by0 * scale), int(by1 * scale) + 1, int(bx0 * scale), int(bx1 * scale) + 1
+    rest[max(a, 0):b2, max(c, 0):d] = 0
+    g = int(round(GAP_720 * W / 720 * scale))
+    rest = cv2.dilate(rest, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * g + 1, 2 * g + 1)))
+    cap.release()
+    it["cover_px"] = (pw + 2 * pad, ph + 2 * pad)
+    cx, cy = px + pw / 2, py + ph / 2
+    req = float(it.get("size", 0.085))
+    for sz in [req] + [v for v in (0.035, 0.03, 0.026, 0.022) if v < req]:   # largest word size that fits the pill's slot
+        lay = punch_layer(it["text"], W, H, brand, sz, min_wh=it["cover_px"])
+        w, h = lay.shape[1], lay.shape[0]
+        x, y = cx - w / 2, cy - h / 2
+        hit = int(rest[max(int(y * scale), 0):int((y + h) * scale) + 1, max(int(x * scale), 0):int((x + w) * scale) + 1].sum())
+        if not hit:
+            it["size"] = sz; it["cover_px"] = it["cover_px"]
+            break
+    if y < BAND[0] * H or y + h > BAND[1] * H or x < 0.06 * W or x + w > 0.94 * W:
+        return {"ok": False, "problem": "the plate would leave the content band or the side margins", "pill_px": [round(px), round(py), round(pw), round(ph)]}
+    if hit:
+        return {"ok": False, "problem": "no legal place: the plate that covers the pill would come within 24 px (at 720 wide) of a card or text",
+                "pill_px": [round(px), round(py), round(pw), round(ph)], "plate_px": [round(x), round(y), w, h]}
+    it["pos"] = [cx / W, cy / H]
+    return {"ok": True, "pill_px": [round(px), round(py), round(pw), round(ph)], "plate_px": [round(x), round(y), w, h], "until": round(it["end"], 2)}

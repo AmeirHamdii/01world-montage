@@ -1109,3 +1109,49 @@ def test_crowding_and_changes(tmp_path):
     ch = R.detect_changes(v)
     assert any(abs(t - 2.5) < 0.25 for t in ch) and len(ch) == 2
     assert A.parse_items([{"type": "punch", "at": 1, "text": "عنك."}], None)[0]["text"] == "عنك"
+
+
+def _pill_video(tmp_path, pill_y, name="p.mp4"):
+    import cv2, numpy as np
+    raw = tmp_path / name
+    vw = cv2.VideoWriter(str(raw), cv2.VideoWriter_fourcc(*"mp4v"), 24, (360, 640))
+    for i in range(72):
+        f = np.full((640, 360, 3), 40, np.uint8)
+        cv2.rectangle(f, (30, 150), (330, 270), (200, 200, 200), -1)                      # card
+        cv2.rectangle(f, (90, pill_y), (270, pill_y + 34), (230, 150, 90), -1)            # caption pill
+        vw.write(f)
+    vw.release()
+    return raw
+
+
+def test_replace_caption(tmp_path):
+    import subprocess, sys, json
+    from o1montage import accents as A
+    ok_v = _pill_video(tmp_path, 400)         # pill 130 px below the card
+    items = A.parse_items([{"type": "punch", "at": 0.5, "text": "كلمة", "size": 0.03, "replace": True}], None)
+    rep = A.crowding(ok_v, items)
+    assert not rep[0]["failed"] and rep[0]["replaces_pill"] is not None
+    px, py, pw, ph = rep[0]["replaces_pill"]; x, y, w, h = rep[0]["plate_px"]
+    assert x <= px and y <= py and x + w >= px + pw and y + h >= py + ph                  # the plate covers the whole pill
+    tight = _pill_video(tmp_path, 275, "t.mp4")     # pill 5 px under the card: no legal place
+    rep2 = A.crowding(tight, A.parse_items([{"type": "punch", "at": 0.5, "text": "كلمة", "size": 0.03, "replace": True}], None))
+    assert rep2[0]["failed"] and "no legal place" in rep2[0]["problems"][0]
+    none = tmp_path / "n.mp4"                         # no pill at all
+    import cv2, numpy as np
+    vw = cv2.VideoWriter(str(none), cv2.VideoWriter_fourcc(*"mp4v"), 24, (360, 640))
+    for i in range(72):
+        vw.write(np.full((640, 360, 3), 40, np.uint8))
+    vw.release()
+    assert A.crowding(none, A.parse_items([{"type": "punch", "at": 0.5, "text": "كلمة", "replace": True}], None))[0]["failed"]
+    keep = A.crowding(ok_v, A.parse_items([{"type": "punch", "at": 0.5, "text": "كلمة", "replace": True, "keep_caption": True}], None))
+    assert keep[0]["dropped"] and not keep[0]["failed"]
+    spec = tmp_path / "s.yaml"
+    spec.write_text("items:\n  - {type: punch, at: 0.5, text: كلمة, size: 0.03}\n")
+    def run(video, *extra):
+        return subprocess.run([sys.executable, "-m", "o1montage", "accents", str(video), "--spec", str(spec), *extra], capture_output=True, text=True)
+    assert run(ok_v, "--replace-caption", "--check").returncode == 0
+    assert run(tight, "--replace-caption", "--check").returncode == 1                     # --check fails when there is no legal place
+    out = tmp_path / "o.mp4"
+    r = run(tight, "--replace-caption", "-o", str(out))
+    assert r.returncode != 0 and not out.exists()                                           # and a render refuses to put it over content
+    assert run(ok_v, "--replace-caption", "-o", str(out)).returncode == 0 and out.exists()
