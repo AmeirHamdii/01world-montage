@@ -6,8 +6,40 @@ from .common import log
 _MODEL = {}
 
 
-def transcribe(wav_path, lang="ar", model="small", initial_prompt=None):
-    from faster_whisper import WhisperModel
+class CaptionReviewRequired(RuntimeError):
+    """Machine-made Arabic captions are not burned in until a person has read them."""
+    def __init__(self, message, srt=None, words=None):
+        super().__init__(message); self.srt = srt; self.words = words
+
+
+def _mem_available_gb():
+    try:
+        for ln in open("/proc/meminfo"):
+            if ln.startswith("MemAvailable:"):
+                return int(ln.split()[1]) / 1048576
+    except OSError:
+        pass
+    return None
+
+
+def pick_model(lang, requested="auto"):
+    """'auto' = the biggest model the machine can hold for Arabic (medium, about 1.5 GB of RAM), else small. An explicit choice is kept."""
+    if requested and requested != "auto":
+        return requested
+    if lang in ("ar", "auto"):
+        mem = _mem_available_gb()
+        if mem is None or mem >= 2.5:
+            return "medium"
+        log(f"WARNING: only {mem:.1f} GB of RAM free, using whisper 'small' for Arabic (less accurate than 'medium'; needs about 2.5 GB free)")
+    return "small"
+
+
+def transcribe(wav_path, lang="ar", model="auto", initial_prompt=None):
+    model = pick_model(lang, model)
+    try:
+        from faster_whisper import WhisperModel
+    except ImportError:
+        raise RuntimeError('captions need faster-whisper: pip install "01world-montage[asr]"')
     if model not in _MODEL:
         log(f"loading whisper '{model}' (first run downloads it)")
         _MODEL[model] = WhisperModel(model, device="cpu", compute_type="int8", cpu_threads=2)

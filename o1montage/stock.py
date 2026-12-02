@@ -44,8 +44,8 @@ def load_custom_keywords():
         try:
             import yaml
             AR_EN.update(yaml.safe_load(p.read_text(encoding="utf-8")) or {})
-        except Exception:
-            pass
+        except Exception as e:
+            log(f"keywords.yaml ignored ({type(e).__name__}: {e})")
 
 
 def extract_query(text: str):
@@ -137,7 +137,8 @@ def _openverse(query):
         if r.get("width", 0) >= 900 and (r.get("filetype") in ("jpg", "jpeg", "png")):
             try:
                 path = _download(r["url"], ".jpg")
-            except Exception:
+            except Exception as e:
+                log(f"openverse download failed: {e}")
                 continue
             return {"path": path, "kind": "image", "credit": f"{r.get('title','')} by {r.get('creator','?')} ({r.get('license','')}) via Openverse", "query": query}
     return None

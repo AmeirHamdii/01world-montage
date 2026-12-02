@@ -5,7 +5,6 @@ opencv-python-headless>=4.8
 pyyaml>=6.0
 fonttools>=4.40
 edge-tts>=6.1
-faster-whisper>=1.0
 imageio-ffmpeg>=0.4.9
-mediapipe>=0.10
-pytest>=7.0
+# optional features: pip install -e ".[all]"  (faster-whisper for captions, mediapipe for text-behind-person)
+# dev: pip install -e ".[dev]"

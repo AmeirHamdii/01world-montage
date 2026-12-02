@@ -53,7 +53,6 @@ def find_blender():
     home = Path.home()
     for pat in ("blender/*/blender", "blender*/blender", "Blender*/blender"):
         cands += [str(p) for p in sorted(home.glob(pat))]
-    cands += [str(p) for p in sorted(Path("/downloads").glob("**/blender-*/blender"))[:2]]
     for c in cands:
         if c and Path(c).exists() and os.access(c, os.X_OK):
             return c
@@ -170,13 +169,13 @@ def world(text, out, seconds=4.0, preset="draft", size="vertical", theme="night"
     pr = PRESETS[preset]
     W0, H0 = SIZES[size]
     W, H = int(W0 * pr["scale"]) // 2 * 2, int(H0 * pr["scale"]) // 2 * 2
-    blender = find_blender()
     if product_model:
         if not Path(product_model).exists():
             raise FileNotFoundError(product_model)
         if Path(product_model).suffix.lower() not in (".glb", ".gltf", ".obj"):
             raise ValueError("product model must be .glb, .gltf or .obj")
         product = None
+    blender = find_blender()
     if character and not model:
         model = ensure_character()
     tmp = Path(tempfile.mkdtemp(prefix="o1world_"))
@@ -253,7 +252,6 @@ def character(out, seconds=3.0, preset="draft", size="vertical", anim="Idle_Talk
     pr = PRESETS[preset]
     W0, H0 = SIZES[size]
     W, H = int(W0 * pr["scale"]) // 2 * 2, int(H0 * pr["scale"]) // 2 * 2
-    blender = find_blender()
     if model and not Path(model).exists():
         raise FileNotFoundError(model)
     anim_model = None
@@ -276,6 +274,7 @@ def character(out, seconds=3.0, preset="draft", size="vertical", anim="Idle_Talk
         ensure_character()
         anim_model = str(Path.home() / ".o1montage" / "assets" / "Animation Library[Standard]" / "Unreal Engine" / "AL_Standard.fbx")
         model = base
+    blender = find_blender()
     model = model or ensure_character()
     n = int(round(seconds * pr["fps"]))
     tmp = Path(tempfile.mkdtemp(prefix="o1char_"))

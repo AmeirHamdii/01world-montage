@@ -119,7 +119,14 @@ def call_tool(name, a):
     if name == "make_reel":
         from .params import NAMES
         kw = {k: a[k] for k in a if k in NAMES}
-        return _job(lambda progress, **k: api.reel(a["video"], a.get("output"), progress=progress, **k), kw, wait)
+        def _reel(progress, **k):
+            from .asr import CaptionReviewRequired
+            try:
+                return api.reel(a["video"], a.get("output"), progress=progress, **k)
+            except CaptionReviewRequired as e:
+                return {"status": "needs_review", "message": str(e), "review_srt": e.srt, "review_words_json": e.words,
+                        "next": "fix the words, then call make_reel again with words_override, or confirm_captions=true to accept the machine text"}
+        return _job(_reel, kw, wait)
     if name == "make_story":
         kw = {k: a[k] for k in ("style", "voice", "preset", "outro", "cta", "quality") if k in a}
         return _job(lambda progress, **k: api.story(a.get("script"), a.get("idea"), a.get("output"), progress=progress, **k), kw, wait)
@@ -237,7 +244,8 @@ def serve_stdio():
             continue
         try:
             msg = json.loads(line)
-        except Exception:
+        except Exception as e:
+            print(f"mcp: skipped a line that is not valid JSON ({type(e).__name__})", file=sys.stderr)
             continue
         msgs = msg if isinstance(msg, list) else [msg]
         outs = [r for r in (handle(m) for m in msgs) if r]
@@ -271,7 +279,8 @@ def serve_http(port, host="127.0.0.1"):
             n = int(self.headers.get("Content-Length", 0))
             try:
                 msg = json.loads(self.rfile.read(n) or b"{}")
-            except Exception:
+            except Exception as e:
+                print(f"mcp: bad JSON body ({type(e).__name__})", file=sys.stderr)
                 return self._send(400, {"error": "bad json"})
             msgs = msg if isinstance(msg, list) else [msg]
             outs = [r for r in (handle(m) for m in msgs) if r]

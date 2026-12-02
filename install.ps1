@@ -27,6 +27,7 @@ Step "Create .venv" { & $pyexe @pyargs -m venv .venv }
 $vpy = ".\.venv\Scripts\python.exe"
 Step "Upgrade pip" { & $vpy -m pip install --upgrade pip }
 Step "Install requirements (a few minutes the first time)" { & $vpy -m pip install -r requirements.txt }
+Step "Install optional features (captions, text behind person)" { & $vpy -m pip install -r requirements-optional.txt }
 Step "Install 01world-montage" { & $vpy -m pip install -e . --no-deps }
 
 # 3. launcher: 01world-montage.cmd works from any folder if you add this folder to PATH

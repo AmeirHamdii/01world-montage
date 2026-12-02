@@ -102,11 +102,18 @@ def geometry(key):
     elif key=="card":
         r(107,155,298,211,"sand");r(107,196,298,41,"dark");r(139,269,48,38,"coral");r(139,329,91,8,"petrol");r(257,329,111,8,"mint")
     elif key=="coins":
-        # Three side-on coins with broad elliptical tops and visible rims.
-        for y,c in [(333,"coral"),(274,"mint"),(215,"sand")]:
-            r(146,y,220,36,c)
-            pts=[(256+110*math.cos(i*math.pi/24),y+25*math.sin(i*math.pi/24)) for i in range(48)]
-            p(pts,"sand");l([(169,y+34),(343,y+34)],"petrol",5)
+        # Single front-facing coin: visible edge, inset rim and currency stroke.
+        o(268,268,134,"coral");o(251,250,134,"sand");o(251,250,111,"petrol");o(251,250,96,"mint")
+        l([(251,182),(251,318)],"petrol",9)
+        pts=[]
+        def bez(a,b,c,d):
+            for i in range(31):
+                t=i/30;u=1-t
+                pts.append((u**3*a[0]+3*u*u*t*b[0]+3*u*t*t*c[0]+t**3*d[0],u**3*a[1]+3*u*u*t*b[1]+3*u*t*t*c[1]+t**3*d[1]))
+        bez((292,204),(266,178),(212,184),(213,221))
+        bez((213,221),(213,255),(290,242),(290,280))
+        bez((290,280),(290,315),(237,326),(210,297))
+        l(pts,"petrol",13)
     elif key=="receipt":
         p([(155,120),(357,120),(357,391),(326,375),(295,391),(264,375),(233,391),(202,375),(171,391),(155,382)],"sand")
         for y in [175,214,253]:r(184,y,144,10,"petrol")

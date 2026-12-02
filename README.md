@@ -44,7 +44,7 @@ Free tools only. Nothing is uploaded anywhere: everything runs on your machine.
 | Extras not asked for | QA gate with contact sheet (loudness, peak, black/frozen frames, glyph coverage), SRT export, thumbnail maker, platform presets, brand kit (`brand.yaml`), batch mode, music ducking under voice, -14 LUFS normalisation, denoise, doctor command, MCP server |
 
 ## Known limits (read before publishing)
-- **Arabic speech recognition is the weak spot.** Free local Whisper (`small`) still garbles dialect words in our test. For anything you publish, pass the correct text with `--transcript`, or run `transcribe`, fix the JSON by hand and pass `--words-json`. Never publish captions you have not read.
+- **Arabic speech recognition is the weak spot.** In a QA test, local Whisper `small` got about 60% of words wrong on clean Egyptian Arabic. So for Arabic: (1) `--whisper auto` (the default) uses the bigger `medium` model when the machine has about 2.5 GB of free RAM, otherwise `small` with a warning; (2) when you give no `--transcript` and no `--words-json`, the reel does **not** render. It writes `<output>.review.srt` and `<output>.review.words.json`, prints a warning and exits with code 3 (MCP: `status: needs_review`). Read the text, fix the words in the JSON (keep start/end), and run again with `--words-json <output>.review.words.json` (or pass `--transcript`). `--confirm-captions` skips the review and burns the machine text as is; use it only when you will read the result before publishing. Even `medium` is not proven accurate on dialect; never publish captions you have not read.
 - `--idea` without an LLM writes a generic frame. Write the script yourself or set `O1M_LLM_URL/KEY/MODEL`.
 - Stock from Wikimedia is free but not always pretty. Check the contact sheet; drop better files into `library/`.
 - Voiceover uses Microsoft's free Edge voices through `edge-tts` (unofficial endpoint, internet needed). Swap the engine in `o1montage/tts.py` if that ever stops working.
@@ -89,3 +89,11 @@ Lyric-edit preset (candy style, beat grid): [docs/lyric-edit.md](docs/lyric-edit
 
 Verify a finished render against what you expect (`verify` prints property, expected, measured, delta, tolerance; unreadable values fail as `not_measured`):
 `python -m o1montage verify out.mp4 --duration 30 --size 1080x1920 --fps 30 --audio yes --lufs -14 --max-mb 50`
+
+## Depth scenes from stills (`parallax`)
+`01world-montage parallax scenes.json -o out.mp4` turns still images into 2.5D camera moves with one shared look. Each scene has `image`, `line` (caption, `\n` breaks lines), `duration`, and an `asset` block (`title`, `page`, `source_url`, `license`).
+- Depth: Depth Anything V2 small (Apache-2.0, ONNX, CPU, checksum-pinned download). Without it you get a flat depth ramp and a warning.
+- Look: `--transition pushthrough` (default) | `dissolve` | `cut`; per-scene colour matching to one grade (`--no-color-match` turns it off); dust, vignette and grain carried through every scene; sky, mid and foreground layers move at different speeds.
+- Sound: your `--audio`, or an original wind bed made in code. Always normalised to -14 LUFS, -1.5 dBFS true peak, 48 kHz.
+- Rules: an image with no license, or with a third-party origin (Unsplash, Flickr, Pexels, Pixabay and similar re-uploads), is flagged "verify origin before publish". A caption with a number or an absolute word gets a warning; a scene marked `claim: true` needs a `claim_source` or the render stops (`--allow-unsourced-claims` downgrades it). Use neutral wording when you have no source. `out.mp4.assets.json` records each image's source and license.
+- Not done: no inpainting behind near layers (edges can stretch on large moves), no free-form image generation, the depth model is small (large scenes with thin objects can look rough), Arabic captions are fixed at the bottom third.

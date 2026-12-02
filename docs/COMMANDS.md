@@ -1,9 +1,12 @@
-# Command reference (v0.29.0)
+# Command reference (v0.30.0)
 
 Generated from the program itself by `scripts/gen_commands.py`. Every command: `python -m o1montage <command> --help` (Windows: `.\01world-montage.cmd <command> --help`).
 
 | Command | What it does |
 |---|---|
+| `making-of` | render an original procedural story plus studio visualisation from shot-list JSON |
+| `ui-mograph` | beat-mapped zoom-through reel from fake-screen scenes (JSON) |
+| `parallax` | turn still images into depth scenes (2.5D camera moves, one shared grade, sound bed) from a scenes JSON |
 | `illustrate` | local concept graphics, not free-form image generation |
 | `reel` | raw video -> finished reel |
 | `story` | idea or script -> scenes with voiceover |
@@ -34,6 +37,61 @@ Generated from the program itself by `scripts/gen_commands.py`. Every command: `
 | `analyze` | measure the editing style of a reference video |
 | `stickman` | stickman animation from text commands: transparent WebM, GIF, MP4, or overlay on a video |
 | `ui` | open the local visual editor in your browser (Windows, Linux, macOS) |
+
+## making-of
+
+```
+usage: 01world-montage making-of [-h] -o OUT spec
+
+positional arguments:
+  spec
+
+options:
+  -h, --help         show this help message and exit
+  -o OUT, --out OUT
+```
+
+## ui-mograph
+
+```
+usage: 01world-montage ui-mograph [-h] -o OUT [--audio AUDIO] spec
+
+positional arguments:
+  spec
+
+options:
+  -h, --help         show this help message and exit
+  -o OUT, --out OUT
+  --audio AUDIO      optional own track; beats are estimated from it
+```
+
+## parallax
+
+```
+usage: 01world-montage parallax [-h] -o OUT [--size SIZE]
+                                [--transition {pushthrough,dissolve,cut}]
+                                [--no-color-match] [--audio AUDIO]
+                                [--allow-unsourced-claims]
+                                spec
+
+positional arguments:
+  spec                  JSON: {"scenes":[{"image","line","duration","claim","c
+                        laim_source","asset":{"title","page","source_url","lic
+                        ense"}}]}
+
+options:
+  -h, --help            show this help message and exit
+  -o OUT, --out OUT
+  --size SIZE
+  --transition {pushthrough,dissolve,cut}
+  --no-color-match      keep each image's own colours
+  --audio AUDIO         your own audio file (default: an original wind bed
+                        made in code); it is normalised to -14 LUFS, -1.5 dBFS
+                        peak, 48 kHz
+  --allow-unsourced-claims
+                        warn instead of stopping when a caption marked
+                        claim=true has no claim_source
+```
 
 ## illustrate
 
@@ -70,7 +128,8 @@ usage: 01world-montage reel [-h] [-o OUT] [--style STYLE] [--lang LANG]
                             [--no-sfx] [--keep-silence]
                             [--reframe {face,center}]
                             [--preset {tiktok,shorts,reels,square,landscape,preview}]
-                            [--whisper WHISPER] [--transcript TRANSCRIPT]
+                            [--whisper WHISPER] [--confirm-captions]
+                            [--transcript TRANSCRIPT]
                             [--align {auto,proportional}]
                             [--hook-style {pop,sweep,rise}]
                             [--hl-box {none,coral,yellow,mint,white}]
@@ -132,7 +191,11 @@ options:
   --keep-silence
   --reframe {face,center}
   --preset {tiktok,shorts,reels,square,landscape,preview}
-  --whisper WHISPER     tiny | base | small | medium
+  --whisper WHISPER     auto (Arabic: medium if the RAM allows, else small) |
+                        tiny | base | small | medium | large-v3
+  --confirm-captions    accept machine-made Arabic captions without a review
+                        step (default: stop and write <output>.review.srt
+                        first)
   --transcript TRANSCRIPT
                         known text (file or string) instead of speech
                         recognition

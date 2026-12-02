@@ -80,6 +80,17 @@ def has_audio(path) -> bool:
     return b"Audio:" in r.stderr
 
 
+def video_size(path):
+    """(width, height) of the first video stream, read from ffmpeg's banner (no ffprobe needed)."""
+    r = subprocess.run([ffmpeg(), "-hide_banner", "-i", str(path)], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    for line in r.stderr.decode("utf-8", "replace").splitlines():
+        if "Video:" in line:
+            m = re.search(r"[, ](\d{2,5})x(\d{2,5})[, \[]", line)
+            if m:
+                return int(m[1]), int(m[2])
+    raise ValueError(f"could not read video size of {path}")
+
+
 def media_duration(path) -> float:
     r = subprocess.run([ffmpeg(), "-hide_banner", "-i", str(path)], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     m = re.search(rb"Duration: (\d+):(\d+):(\d+\.\d+)", r.stderr)

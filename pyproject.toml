@@ -4,10 +4,16 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "01world-montage"
-version = "0.29.0"
+version = "0.30.0"
 description = "Raw video or an idea in, a publish-ready Arabic reel out.."
 requires-python = ">=3.9"
-dependencies = ["numpy", "scipy", "pillow", "opencv-python-headless", "pyyaml", "fonttools", "edge-tts", "faster-whisper", "imageio-ffmpeg", "mediapipe"]
+dependencies = ["numpy", "scipy", "pillow", "opencv-python-headless", "pyyaml", "fonttools", "edge-tts", "imageio-ffmpeg"]
+
+[project.optional-dependencies]
+asr = ["faster-whisper>=1.0"]
+matte = ["mediapipe>=0.10"]
+all = ["faster-whisper>=1.0", "mediapipe>=0.10"]
+dev = ["pytest>=7.0"]
 
 [project.scripts]
 01world-montage = "o1montage.cli:main"

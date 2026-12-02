@@ -1,18 +1,28 @@
 """Person matte for the 'text behind person' caption style (MediaPipe selfie segmentation, free, CPU)."""
 from __future__ import annotations
-import urllib.request
+import hashlib, urllib.request
 import numpy as np
 import cv2
 from .common import CACHE, log
 
-URL = "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite"
+# pinned model: the "latest" alias can change under us, so pin the generation and verify the bytes
+URL = "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite?generation=1683436453600523"
+SHA256 = "191ac9529ae506ee0beefa6b2c945a172dab9d07d1e802a290a4e4038226658b"
 
 
 def _model_path():
     p = CACHE / "selfie_segmenter.tflite"
+    if p.exists() and hashlib.sha256(p.read_bytes()).hexdigest() != SHA256:
+        log("cached person model failed its checksum; downloading it again")
+        p.unlink()
     if not p.exists():
         log("downloading person segmentation model (about 250 KB)")
-        urllib.request.urlretrieve(URL, p)
+        tmp = p.with_suffix(".part")
+        urllib.request.urlretrieve(URL, tmp)
+        if hashlib.sha256(tmp.read_bytes()).hexdigest() != SHA256:
+            tmp.unlink()
+            raise RuntimeError("person segmentation model failed its checksum; refusing to use it")
+        tmp.replace(p)
     return p
 
 

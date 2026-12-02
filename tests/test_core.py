@@ -1280,7 +1280,7 @@ def test_illustrate_concepts_and_exports(tmp_path):
 def test_icon_catalogue_search_export_and_motion(tmp_path):
     from o1montage import illustrate as I, icon_library as L
     import xml.etree.ElementTree as ET
-    assert len(L.CATALOG) == 50 and len({x[0] for x in L.CATALOG}) == 50
+    assert len(L.CATALOG) == 100 and len({x[0] for x in L.CATALOG}) == 100
     assert {x["id"] for x in L.search("مونتاج")} == {"timeline", "camera", "headphones", "scissors", "microphone", "film", "sliders", "layers", "waveform"}
     assert L.search("حماية")[0]["id"] == "shield"
     assert len(L.search(category="finance")) == 6
@@ -1293,3 +1293,118 @@ def test_icon_catalogue_search_export_and_motion(tmp_path):
         assert np.array_equal(a,np.array(I.image(key,128,transparent=True)))
         assert not np.array_equal(a,np.array(I.image(key,128,phase=.2,transparent=True)))
     with pytest.raises(ValueError):L.search(category="bogus")
+
+
+def test_batch3_library_categories():
+    from o1montage.icon_library import search
+    assert len(search(category="time")) == 5
+    assert len(search(category="weather")) == 5
+    assert search("ساعة رملية")[0]["id"] == "hourglass"
+
+
+def test_makingof_shotlist_state_and_rtl(tmp_path):
+    from o1montage import makingof as M
+    path=tmp_path/"shots.json"
+    d={"shots":[{"scene":"scatter","duration":2,"keyframes":[0,1],"prompt":"فكرة"},
+                {"scene":"end","duration":2,"keyframes":[0,1]}]}
+    path.write_text(json.dumps(d));spec=M.load(path)
+    assert spec["duration"]==4 and M.state(spec,2.1)==(1,pytest.approx(.1),3)
+    assert M.frame(spec,.5).shape==(960,540,3)
+    assert M.label("KEYFRAMES 001",15,"#FFFFFF").width>50
+    d["shots"][0]["keyframes"]=[1,0];path.write_text(json.dumps(d))
+    with pytest.raises(ValueError):M.load(path)
+
+
+def test_uimograph_beatmap_typing_and_dive(tmp_path):
+    from o1montage import uimograph as U
+    sp = {"bpm": 90, "scenes": [{"kind": "desktop", "beats": 4}, {"kind": "search", "beats": 4, "text": "نسوق"}, {"kind": "end", "beats": 3, "text": "ok"}]}
+    p = tmp_path / "s.json"; p.write_text(json.dumps(sp, ensure_ascii=False)); spec = U.load(p)
+    bpm, beats = U.beatmap(spec)
+    assert bpm == 90 and abs(beats[1] - beats[0] - 60 / 90) < 1e-9
+    assert U.typed(1.0, 4, 0, .2, land_on=1.0) == 4 and U.typed(0, 4, .5, .2) == 0
+    assert U.frame(spec, 0.5, beats).shape == (1280, 720, 3)
+    t = spec["scenes"][0]["len"] - spec["dive"]
+    assert U.frame(spec, t, beats).std() > 5
+    sp["scenes"][0]["pulse"] = 0.2; p.write_text(json.dumps(sp))
+    with pytest.raises(ValueError): U.load(p)
+    sp["scenes"][0]["pulse"] = 0; sp["scenes"][0]["kind"] = "x"; p.write_text(json.dumps(sp))
+    with pytest.raises(ValueError): U.load(p)
+
+
+def test_uimograph_pulse_default_is_still(tmp_path):
+    from o1montage import uimograph as U
+    sp = {"bpm": 90, "scenes": [{"kind": "desktop", "beats": 4}, {"kind": "end", "beats": 3, "text": "ok"}]}
+    p = tmp_path / "s.json"; p.write_text(json.dumps(sp)); spec = U.load(p); _, beats = U.beatmap(spec)
+    a = U.frame(spec, beats[1] - .06, beats); b = U.frame(spec, beats[1] + 0.3, beats)
+    assert (a.astype(int) - b.astype(int)).std() < 1e-6
+
+
+
+
+
+
+def test_arabic_machine_captions_need_review(tmp_path, monkeypatch):
+    from o1montage import asr, engine
+    words = [{"w": "كلمة", "start": 0.0, "end": 0.4}, {"w": "تانية.", "start": 0.5, "end": 0.9}]
+    import pytest
+    with pytest.raises(asr.CaptionReviewRequired) as e:
+        engine._write_caption_review(words, tmp_path / "o.mp4")
+    assert (tmp_path / "o.review.srt").exists() and (tmp_path / "o.review.words.json").exists()
+    assert "00:00:00,000 --> 00:00:00,900" in (tmp_path / "o.review.srt").read_text(encoding="utf-8")
+    assert e.value.words.endswith("o.review.words.json")
+
+
+def test_whisper_model_picker(monkeypatch):
+    from o1montage import asr
+    monkeypatch.setattr(asr, "_mem_available_gb", lambda: 8.0)
+    assert asr.pick_model("ar") == "medium" and asr.pick_model("en") == "small"
+    monkeypatch.setattr(asr, "_mem_available_gb", lambda: 0.8)
+    assert asr.pick_model("ar") == "small"
+    assert asr.pick_model("ar", "tiny") == "tiny"
+
+
+def test_caption_words_snap_and_drop_warning():
+    from o1montage import engine
+    keep, starts = [[1.0, 3.0], [5.0, 7.0]], [0.0, 2.0]
+    def to_new(ts):
+        for (a, b), s in zip(keep, starts):
+            if a - 1e-6 <= ts <= b + 1e-6:
+                return s + (ts - a)
+    src = [{"w": "early", "start": 0.8, "end": 1.4},   # starts 0.2 s before a kept span: snaps
+           {"w": "inside", "start": 3.5, "end": 4.0},   # fully inside removed silence: dropped
+           {"w": "far", "start": 4.2, "end": 5.3},      # starts 0.8 s before: not snapped, dropped
+           {"w": "ok", "start": 5.5, "end": 6.0}]
+    words, dropped = engine.map_words(src, keep, starts, 8.0, to_new)
+    assert [w["w"] for w in words] == ["early", "ok"] and abs(words[0]["start"]) < 1e-6
+    assert [d["w"] for d in dropped] == ["inside", "far"]
+
+
+def test_parallax_caption_and_asset_rules():
+    import pytest
+    from o1montage import parallax as P
+    with pytest.raises(ValueError):
+        P.check_scenes([{"line": "x", "claim": True}])
+    assert P.check_scenes([{"line": "x", "claim": True}], strict=False)
+    w = P.check_scenes([{"line": "نسبة 90%", "asset": {"license": "CC0"}}])
+    assert any("number or absolute" in x for x in w)
+    s = [{"line": "كلام", "asset": {"license": "CC0", "title": "File:Desert (Unsplash).jpg"}}]
+    w = P.check_scenes(s)
+    assert any("third-party origin" in x for x in w) and s[0]["asset"]["origin_flag"].startswith("verify origin")
+    assert any("no license" in x for x in P.check_scenes([{"line": "a"}]))
+
+
+def test_parallax_renders_with_audio_at_target_loudness(tmp_path):
+    import json, subprocess, cv2, numpy as np
+    from o1montage import parallax as P
+    rng = np.random.default_rng(1)
+    for i in range(2):
+        img = (rng.random((240, 400, 3)) * 80 + np.linspace(0, 120, 240)[:, None, None]).astype(np.uint8)
+        cv2.imwrite(str(tmp_path / f"i{i}.jpg"), img)
+    sc = [{"image": str(tmp_path / f"i{i}.jpg"), "line": "سطر", "duration": 1.6, "asset": {"license": "CC0"}} for i in range(2)]
+    res = P.render({"scenes": sc}, tmp_path / "o.mp4", size="180x320", transition="dissolve")
+    assert abs(res["duration"] - (3.2 - 0.9)) < 0.05
+    assert (tmp_path / "o.mp4.assets.json").exists()
+    out = subprocess.run(["ffmpeg", "-nostats", "-i", str(tmp_path / "o.mp4"), "-af", "ebur128=peak=true", "-f", "null", "-"], capture_output=True, text=True).stderr
+    import re
+    i_ = float(re.findall(r"I:\s+(-?\d+\.\d)", out)[-1]); pk = float(re.findall(r"Peak:\s+(-?\d+\.\d)", out)[-1])
+    assert abs(i_ + 14) < 2.0 and pk <= -1.0

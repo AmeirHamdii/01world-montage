@@ -1,3 +1,17 @@
+# v0.30.0
+
+## English
+- Arabic captions from speech recognition are no longer burned in unreviewed. Without `--transcript` or `--words-json` the reel stops (exit code 3) and writes `<output>.review.srt` and `.review.words.json`; fix the words and rerun, or pass `--confirm-captions`. MCP returns `needs_review`. In QA, Whisper small got about 60% of colloquial Arabic words wrong; the model choice (`--whisper auto`: medium for Arabic when about 2.5 GB RAM is free, else small) is not proven to fix that, so the review step is the safeguard.
+- Caption words that fall in removed silence now give a warning instead of vanishing silently; a word starting up to 0.35 s before a kept span is kept.
+- New optional `parallax` command: still images become depth scenes (Depth Anything V2 small, Apache-2.0, checksum-pinned), push-through or dissolve transitions, one shared grade, original sound bed, loudness -14 LUFS / -1.5 dBFS peak / 48 kHz. Captions with facts need a source; images without a license or from a third-party origin are flagged. No inpainting yet.
+- Also: optional extras for speech recognition and matting, pinned matte model checksum, ffprobe through one helper, logged fallbacks, Blender tests skip when Blender is missing, making-of, ui-mograph and icon batch 3 modules. No UI changes; defaults unchanged.
+
+## العربية
+- كابشن العربي من التعرف على الكلام ما بقاش يتحرق من غير مراجعة. من غير `--transcript` أو `--words-json` الريل بيقف (كود 3) ويكتب `<output>.review.srt` و`.review.words.json`؛ صحح الكلمات وشغّل تاني، أو استخدم `--confirm-captions`. الـ MCP بيرجع `needs_review`. في اختبار QA حوالي 60% من كلمات العامية طلعت غلط مع Whisper small، واختيار النموذج (`--whisper auto`: medium للعربي لو فاضل حوالي 2.5GB رام، وإلا small) مش مثبت إنه بيحل المشكلة، فخطوة المراجعة هي الضمان.
+- كلمة كابشن بتقع في صمت محذوف بقى فيه تحذير بدل ما تختفي، والكلمة اللي بتبدأ قبل الجزء المحفوظ بأقل من 0.35 ث بتتحفظ.
+- أمر اختياري جديد `parallax`: صور ثابتة تبقى مشاهد عمق (Depth Anything V2 small بترخيص Apache-2.0 ومثبت بـchecksum)، انتقال push-through أو dissolve، تلوين واحد، صوت ريح أصلي، ولاود -14 LUFS و-1.5 dBFS و48kHz. الكابشن اللي فيه معلومة محتاج مصدر، والصور بدون ترخيص أو من أصل طرف تالت بتتعلّم. مفيش inpainting لسه.
+- كمان: إضافات اختيارية للتعرف على الكلام والـmatting، checksum لموديل الـmatte، ffprobe من مكان واحد، تسجيل البدائل الصامتة، اختبارات Blender بتتخطى لو Blender مش موجود، وموديولات making-of وui-mograph وأيقونات الدفعة 3. من غير تغيير في الواجهة والافتراضيات.
+
 # v0.29.0
 
 ## English

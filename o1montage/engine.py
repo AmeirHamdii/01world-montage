@@ -84,8 +84,45 @@ def _finalize(video_noaudio, mix, out_path, lufs=-14):
 
 
 # ===================================================================================================
+def map_words(words_src, keep, starts, sdur, to_new):
+    """Move words from source time to the cut timeline. A word that starts up to 0.35 s before a kept span (recognition timing is loose at the edges) snaps to that span's start; words inside removed silence are returned in `dropped`."""
+    words, dropped = [], []
+    for w in words_src:
+        n0, n1 = to_new(w["start"] + 1e-4), to_new(min(w["end"], sdur))
+        if n0 is None:
+            near = [(a_ - w["start"], a_, st) for (a_, b_), st in zip(keep, starts) if 0 < a_ - w["start"] <= 0.35 and w["end"] > a_ + 0.05]
+            if near:
+                n0 = min(near)[2]; n1 = to_new(min(w["end"], sdur))
+        if n0 is None:
+            dropped.append(w)
+            continue
+        words.append({"w": w["w"], "start": n0, "end": n1 if n1 is not None and n1 > n0 else n0 + 0.2})
+    return words, dropped
+
+
+def _write_caption_review(words, out):
+    """Stop before burning machine Arabic captions: write the words for a person to read and correct."""
+    base = Path(str(out)).with_suffix("")
+    srt, js = Path(str(base) + ".review.srt"), Path(str(base) + ".review.words.json")
+    def ts(x):
+        ms = int(round(x * 1000)); return f"{ms // 3600000:02d}:{ms // 60000 % 60:02d}:{ms // 1000 % 60:02d},{ms % 1000:03d}"
+    rows, cur = [], []
+    for w in words:
+        cur.append(w)
+        if len(cur) >= 5 or w["w"].endswith((".", "؟", "?", "!", "،", ",")):
+            rows.append(cur); cur = []
+    if cur: rows.append(cur)
+    srt.write_text("\n".join(f"{i}\n{ts(r[0]['start'])} --> {ts(r[-1]['end'])}\n{' '.join(x['w'] for x in r)}\n" for i, r in enumerate(rows, 1)), encoding="utf-8")
+    js.write_text(json.dumps(words, ensure_ascii=False, indent=1), encoding="utf-8")
+    raise asr.CaptionReviewRequired(
+        "ARABIC CAPTION REVIEW REQUIRED. Speech recognition gets many colloquial Arabic words wrong, so nothing was rendered.\n"
+        f"  1) read {srt}\n  2) fix the words in {js} (keep start/end), then run again with --words-json {js} (MCP: words_override)\n"
+        "  or accept the machine text as it is with --confirm-captions (MCP: confirm_captions=true). Never publish captions you have not read.",
+        srt=str(srt), words=str(js))
+
+
 def make_reel(video, out, style="hormozi", lang="ar", music="auto", music_db=-17, hook=None, cta=None, handle=None,
-              lower_third=None, broll="auto", sfx=True, silence=True, reframe="face", preset="tiktok", whisper="small",
+              lower_third=None, broll="auto", sfx=True, silence=True, reframe="face", preset="tiktok", whisper="auto", confirm_captions=False,
               transcript=None, align="auto", hook_style="pop", echo="none", hl_box="none", cap_x=None, cap_y=None, cap_positions=None, cap_motion="none", cap_motion_dur=0.25, cap_behind=False, cap_guides=False, cap_tilt=None, cap_skew=None, cap_persp=None, cap_tilt_motion=None, cap_tilts=None, cap_preset="none", cap_anim="none", cap_anim_dur=0.3, lut=None, lut_strength=1.0, bg_mode="none", bg_color="#0B4F5C", bg_color2="#071C22", bg_image=None, bg_blur=28, audio_add=None, bg_remove_note=None, anime_look=0.0, anime_morph=None, anime_palette="neon", anime_night=False, emphasis=(), progress_bar=True, progress_color=None, progress_height=None, progress_pos="bottom", progress_track=0.28, reframe_mode="auto", look=None, stickers=None, auto_stickers=False, brand_file=None, denoise=False, max_seconds=None,
               grade=True, stock_prefer="image", seed=3, pacing=None, zoom_style=None, transitions=None, quality=None, no_zoom=False, no_zoom_ranges=(), overrides=None, words_override=None, progress=None, keep_work=False, crf=20):
     if look:
@@ -169,14 +206,17 @@ def make_reel(video, out, style="hormozi", lang="ar", music="auto", music_db=-17
         run([ffmpeg(), "-y", "-v", "error", "-i", str(video), "-vn", "-ac", "1", "-ar", "16000", str(w16)])
         words_src = asr.transcribe(w16, lang, whisper)
         w16.unlink(missing_ok=True)
+        if lang in ("ar", "auto"):
+            if not confirm_captions:
+                _write_caption_review(words_src, out)
+            log("WARNING: Arabic captions come from machine speech recognition and may contain wrong words. Read them before publishing.")
     else:
         words_src = []
-    words = []
-    for w in words_src:
-        n0, n1 = to_new(w["start"] + 1e-4), to_new(min(w["end"], sdur))
-        if n0 is None:
-            continue
-        words.append({"w": w["w"], "start": n0, "end": n1 if n1 is not None and n1 > n0 else n0 + 0.2})
+    words, dropped = map_words(words_src, keep, starts, sdur, to_new)
+    if dropped:
+        log(f"WARNING: {len(dropped)} caption word(s) start inside a removed-silence span and are NOT shown: "
+            + ", ".join(f"{d['w']} @{d['start']:.2f}s" for d in dropped[:8]) + (" ..." if len(dropped) > 8 else "")
+            + ". Fix their times in the words file, or render with --keep-silence.")
     words.sort(key=lambda x: x["start"])
     # voice track: concat kept parts with tiny fades
     n_out = int(total * A.SR)

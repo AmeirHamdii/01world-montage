@@ -1,6 +1,6 @@
 """Command line: 01world-montage <command>."""
 from __future__ import annotations
-import argparse, json, sys
+import argparse, sys, json, sys
 from pathlib import Path
 from . import __version__
 
@@ -19,9 +19,31 @@ def _ranges(txt):
 
 
 def main(argv=None):
+    from .asr import CaptionReviewRequired
+    try:
+        return _main(argv)
+    except CaptionReviewRequired as e:
+        print(str(e), file=sys.stderr)
+        raise SystemExit(3)
+
+
+def _main(argv=None):
     ap = argparse.ArgumentParser(prog="01world-montage", description="Raw video or an idea in, a publish-ready Arabic reel out.")
     ap.add_argument("--version", action="version", version=__version__)
     sub = ap.add_subparsers(dest="cmd", required=True)
+
+    mo = sub.add_parser("making-of", help="render an original procedural story plus studio visualisation from shot-list JSON")
+    mo.add_argument("spec");mo.add_argument("-o","--out",required=True)
+    ui = sub.add_parser("ui-mograph", help="beat-mapped zoom-through reel from fake-screen scenes (JSON)")
+    ui.add_argument("spec");ui.add_argument("-o","--out",required=True);ui.add_argument("--audio",help="optional own track; beats are estimated from it")
+    pa = sub.add_parser("parallax", help="turn still images into depth scenes (2.5D camera moves, one shared grade, sound bed) from a scenes JSON")
+    pa.add_argument("spec", help='JSON: {"scenes":[{"image","line","duration","claim","claim_source","asset":{"title","page","source_url","license"}}]}')
+    pa.add_argument("-o", "--out", required=True)
+    pa.add_argument("--size", default="720x1280")
+    pa.add_argument("--transition", default="pushthrough", choices=["pushthrough", "dissolve", "cut"])
+    pa.add_argument("--no-color-match", action="store_true", help="keep each image's own colours")
+    pa.add_argument("--audio", help="your own audio file (default: an original wind bed made in code); it is normalised to -14 LUFS, -1.5 dBFS peak, 48 kHz")
+    pa.add_argument("--allow-unsourced-claims", action="store_true", help="warn instead of stopping when a caption marked claim=true has no claim_source")
 
     il = sub.add_parser("illustrate", help="local concept graphics, not free-form image generation")
     il.add_argument("concept", nargs="?", default="", help="icon ID or exact Arabic meaning; --search lists the library")
@@ -42,7 +64,8 @@ def main(argv=None):
     r.add_argument("--broll", default="auto", choices=["auto", "off"]); r.add_argument("--no-sfx", action="store_true")
     r.add_argument("--keep-silence", action="store_true"); r.add_argument("--reframe", default="face", choices=["face", "center"])
     r.add_argument("--preset", default="tiktok", choices=["tiktok", "shorts", "reels", "square", "landscape", "preview"])
-    r.add_argument("--whisper", default="small", help="tiny | base | small | medium")
+    r.add_argument("--whisper", default="auto", help="auto (Arabic: medium if the RAM allows, else small) | tiny | base | small | medium | large-v3")
+    r.add_argument("--confirm-captions", action="store_true", help="accept machine-made Arabic captions without a review step (default: stop and write <output>.review.srt first)")
     r.add_argument("--transcript", help="known text (file or string) instead of speech recognition")
     r.add_argument("--align", choices=["auto", "proportional"], default="auto", help="how the transcript is timed (auto = on the speech-recognition clock)")
     r.add_argument("--hook-style", choices=["pop", "sweep", "rise"], default="pop", help="how the hook title appears (optional)")
@@ -99,7 +122,7 @@ def main(argv=None):
 
 
     t = sub.add_parser("tts", help="voiceover only"); t.add_argument("text"); t.add_argument("-o", "--out"); t.add_argument("--voice", default="egypt-male"); t.add_argument("--rate", default="+0%")
-    tr = sub.add_parser("transcribe", help="speech to timed words"); tr.add_argument("video"); tr.add_argument("--lang", default="ar"); tr.add_argument("--model", default="small")
+    tr = sub.add_parser("transcribe", help="speech to timed words"); tr.add_argument("video"); tr.add_argument("--lang", default="ar"); tr.add_argument("--model", default="auto")
     lb = sub.add_parser("library", help="browse the text library: writing styles and text animations")
     lb.add_argument("--kind", choices=["style", "anim"]); lb.add_argument("--tag"); lb.add_argument("--search"); lb.add_argument("--json", action="store_true")
     lb.add_argument("--sheet", metavar="PNG", help="write a contact sheet of the matching items"); lb.add_argument("--lang", default="ar", choices=["ar", "en"])
@@ -278,7 +301,7 @@ def main(argv=None):
     if a.cmd == "reel":
         res = api.reel(a.video, a.out, style=a.style, lang=a.lang, music=a.music, music_db=a.music_db, hook=a.hook, cta=a.cta, handle=a.handle,
                        lower_third=a.lower_third, broll=a.broll, sfx=not a.no_sfx, silence=not a.keep_silence, reframe=a.reframe,
-                       preset=a.preset, whisper=a.whisper, transcript=a.transcript, align=a.align, hook_style=a.hook_style, echo=a.echo, anime_look=a.anime_look, anime_morph=a.anime_morph, anime_palette=a.anime_palette, anime_night=a.anime_night, bg_mode=a.bg_mode, bg_color=a.bg_color, bg_color2=a.bg_color2, bg_image=a.bg_image, bg_blur=a.bg_blur,
+                       preset=a.preset, whisper=a.whisper, confirm_captions=a.confirm_captions, transcript=a.transcript, align=a.align, hook_style=a.hook_style, echo=a.echo, anime_look=a.anime_look, anime_morph=a.anime_morph, anime_palette=a.anime_palette, anime_night=a.anime_night, bg_mode=a.bg_mode, bg_color=a.bg_color, bg_color2=a.bg_color2, bg_image=a.bg_image, bg_blur=a.bg_blur,
                        audio_add=[dict(zip(("path", "start", "db"), [x for x in (q.split("@") + [None, None])[:3]])) for q in (a.add_audio or [])] or None, lut=a.lut, lut_strength=a.lut_strength, cap_anim=a.cap_anim, cap_anim_dur=a.cap_anim_dur, cap_tilt=a.cap_tilt, cap_skew=a.cap_skew, cap_persp=a.cap_persp, cap_tilt_motion=a.cap_tilt_motion, cap_tilts={int(k): float(v) for k, v in (x.split("=", 1) for x in (a.cap_tilt_at or []))}, cap_preset=a.cap_preset, cap_x=a.cap_x, cap_y=a.cap_y, cap_positions={int(k): [float(v) for v in q.split(",")] for k, q in (x.split("=", 1) for x in (a.cap_pos or []))}, cap_motion=a.cap_motion, cap_motion_dur=a.cap_motion_dur, cap_behind=a.cap_behind, cap_guides=a.cap_guides, hl_box=a.hl_box, emphasis=a.emphasis, progress_bar=not a.no_progress_bar, progress_color=a.progress_color, progress_height=a.progress_height, progress_pos=a.progress_pos, reframe_mode=a.reframe_mode, look=a.look, auto_stickers=a.auto_stickers, stickers=dict(x.split("=", 1) for x in (a.sticker or [])),
                        brand_file=a.brand, pacing=a.pacing, no_zoom=a.no_zoom, no_zoom_ranges=_ranges(a.no_zoom_ranges), zoom_style=a.zoom_style, transitions=a.transitions, quality=a.quality, denoise=a.denoise, max_seconds=a.max_seconds, seed=a.seed,
                        words_override=(json.load(open(a.words_json, encoding='utf-8')) if a.words_json else None))
@@ -307,6 +330,12 @@ def main(argv=None):
         res = api.verify(a.video, duration=a.duration, size=sz, fps=a.fps, audio=(a.audio == "yes") if a.audio else None, lufs=a.lufs, max_mb=a.max_mb, tol_sec=a.tol_sec)
         _p(res)
         sys.exit(0 if res["ok"] else 2)
+    elif a.cmd == "ui-mograph":
+        from .uimograph import render
+        _p(render(a.spec,a.out,a.audio))
+    elif a.cmd == "making-of":
+        from .makingof import render
+        _p(render(a.spec,a.out))
     elif a.cmd == "illustrate":
         from . import illustrate as IL
         if a.search is not None:
@@ -318,6 +347,10 @@ def main(argv=None):
             _p(IL.render_3d(a.concept,a.out,size=a.size))
         else:
             _p(IL.generate(a.concept, a.out, size=a.size, seconds=a.seconds, animate=a.animate, transparent=a.transparent))
+    elif a.cmd == "parallax":
+        from . import parallax as _pl
+        _p(_pl.render(json.load(open(a.spec, encoding="utf-8")), a.out, size=a.size, transition=a.transition, match_colors=not a.no_color_match,
+                      audio=a.audio, strict=not a.allow_unsourced_claims))
     elif a.cmd == "lyric":
         from . import lyric as _ly
         _p(_ly.lyric(a.audio, a.lyrics, a.photos, a.out, size=tuple(int(x) for x in a.size.lower().split("x")), fps=a.fps, bpm=a.bpm, handle=a.handle,

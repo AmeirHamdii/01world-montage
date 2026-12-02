@@ -2,14 +2,11 @@
 from __future__ import annotations
 import subprocess
 from pathlib import Path
-from .common import ffmpeg
+from .common import ffmpeg, video_size
 
 
 def _dims(p):
-    r = subprocess.run([ffmpeg().replace("ffmpeg", "ffprobe") if "ffmpeg" in ffmpeg() else "ffprobe", "-v", "error", "-select_streams", "v:0",
-                        "-show_entries", "stream=width,height", "-of", "csv=p=0", str(p)], capture_output=True, text=True)
-    w, h = r.stdout.strip().split(",")[:2]
-    return int(w), int(h)
+    return video_size(p)
 
 
 def before_after(before, after, out, hold=0.8, wipe=1.6, tail=1.0, line=True, fps=24):

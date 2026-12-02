@@ -8,6 +8,7 @@ $PY -m venv .venv
 . .venv/bin/activate
 pip install --upgrade pip
 pip install -r requirements.txt
+pip install -r requirements-optional.txt
 pip install -e . --no-deps
 cat > 01world-montage <<'LAUNCH'
 #!/usr/bin/env bash

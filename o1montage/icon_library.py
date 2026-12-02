@@ -23,8 +23,10 @@ CATALOG = [
 ]
 from .icon_batch2 import CATALOG as BATCH2
 CATALOG += BATCH2
+from .icon_batch3 import CATALOG as BATCH3
+CATALOG += BATCH3
 
-CATEGORIES = {"business":"أعمال وتسويق", "technology":"تقنية وكود", "communication":"تواصل", "finance":"مال", "editing":"أدوات مونتاج", "food":"مطاعم وأكل", "shapes":"أسهم وأشكال", "social":"سوشيال", "travel":"سفر"}
+CATEGORIES = {"business":"أعمال وتسويق", "technology":"تقنية وكود", "communication":"تواصل", "finance":"مال", "editing":"أدوات مونتاج", "food":"مطاعم وأكل", "shapes":"أسهم وأشكال", "social":"سوشيال", "travel":"سفر", "time":"تقويم ووقت", "notification":"إشعارات", "symbols":"علامات", "emotion":"مشاعر", "tools":"أدوات", "results":"قياسات ونتائج", "buildings":"مبان ومتاجر", "products":"منتجات وهدايا", "weather":"طقس"}
 
 
 def search(query="", category=None):
@@ -114,5 +116,8 @@ def geometry(key, p=1):
         poly([(228,182),(228,330),(341,256)],"coral")
     else:
         from .icon_batch2 import geometry as batch2_geometry
-        return batch2_geometry(key)
+        if key in {x[0] for x in BATCH2}:
+            return batch2_geometry(key)
+        from .icon_batch3 import geometry as batch3_geometry
+        return batch3_geometry(key)
     return shapes
