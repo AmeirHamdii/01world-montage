@@ -1408,3 +1408,38 @@ def test_parallax_renders_with_audio_at_target_loudness(tmp_path):
     import re
     i_ = float(re.findall(r"I:\s+(-?\d+\.\d)", out)[-1]); pk = float(re.findall(r"Peak:\s+(-?\d+\.\d)", out)[-1])
     assert abs(i_ + 14) < 2.0 and pk <= -1.0
+
+
+def test_format_best_match_and_eta(tmp_path):
+    from o1montage import formats, engine
+    assert formats.best_match(1920, 1080) == "landscape"
+    assert formats.best_match(1080, 1080) == "square"
+    assert formats.best_match(1080, 1920) == "tiktok"
+    d = formats.describe(engine.PRESETS, 1920, 1080, 120, "standard", [])
+    assert d["best"] == "landscape" and sum(f["best"] for f in d["formats"]) == 1
+    assert all(f["eta_seconds"] is None for f in d["formats"])
+    assert {f["id"]: f["too_long"] for f in d["formats"]}["shorts"] is True
+    formats.record(tmp_path, {"duration": 10, "render_seconds": 25}, "standard")
+    formats.record(tmp_path, {"duration": 20, "render_seconds": 40}, "standard")
+    formats.record(tmp_path, {"duration": 0, "render_seconds": 5}, "standard")  # ignored
+    h = formats.load(tmp_path)
+    assert len(h) == 2
+    eta, n = formats.estimate_seconds(h, "standard", 30)
+    assert n == 2 and abs(eta - 2.25 * 30) < 0.5
+    assert formats.estimate_seconds(h, "high", 30) == (None, 0)
+
+
+def test_editor_serves_formats_and_palette():
+    import threading, urllib.request
+    from http.server import ThreadingHTTPServer
+    from o1montage import webui
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), webui.H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{srv.server_port}"
+    try:
+        j = json.loads(urllib.request.urlopen(base + "/api/formats?w=1920&h=1080&duration=30").read())
+        assert j["best"] == "landscape" and len(j["formats"]) == 6
+        html = urllib.request.urlopen(base + "/").read().decode()
+        assert 'id="pal"' in html and 'id="c_preset"' in html
+    finally:
+        srv.shutdown()

@@ -133,7 +133,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
 <div id="ws"><div id="top">
 <section class="panel" id="ctl"><div class="ph"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Project</span></div><div class="pb">
 <details open><summary>Source</summary>
- <div id="reelsrc"><label class="drop"><svg class="i" viewBox="0 0 24 24" style="width:26px;height:26px"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg><div><span id="fname">Video file</span><small dir="ltr">MP4, MOV, WebM</small></div><input type="file" id="file" accept="video/*" onchange="$('fname').textContent=this.files[0]?this.files[0].name:'Video file'"></label>
+ <div id="reelsrc"><label class="drop"><svg class="i" viewBox="0 0 24 24" style="width:26px;height:26px"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg><div><span id="fname">Video file</span><small dir="ltr">MP4, MOV, WebM</small></div><input type="file" id="file" accept="video/*" onchange="$('fname').textContent=this.files[0]?this.files[0].name:'Video file';fmtFile(this.files[0])"></label>
   <label>…or path on this computer</label><input class="field" id="path" dir="ltr" placeholder="C:\videos\raw.mp4 or /home/me/raw.mp4"></div>
  <div id="storysrc" style="display:none"><label>Idea</label><textarea id="idea" placeholder="ليه المشروع محتاج هوية؟"></textarea><label>Script (one scene per line, optional)</label><textarea id="script"></textarea></div>
  <div id="stksrc" style="display:none"><label>Stickman commands</label><textarea id="stkcmd" dir="auto" placeholder="walk 2, happy wave 1.5 say &quot;أهلاً&quot;, jump, dance 2"></textarea>
@@ -147,7 +147,8 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
 <div id="reelopts">
 <details><summary>Look</summary><label>Caption style</label><div class="chips" id="c_style"></div><select id="style" hidden></select>
  <label>Language</label><div class="chips" id="c_lang"><button class="chip on" onclick="pickL('ar',this)">ar</button><button class="chip" onclick="pickL('en',this)">en</button></div><input id="lang" value="ar" hidden>
- <label>Quality</label><div class="chips" id="c_quality"></div><select id="quality" hidden></select></details>
+ <label>Quality</label><div class="chips" id="c_quality"></div><select id="quality" hidden></select>
+ <label>Format</label><div class="chips" id="c_preset"></div><input id="preset" value="tiktok" hidden><div id="fmtnote" style="font-size:11.5px;opacity:.75;margin-top:6px;min-height:15px"></div></details>
 <details><summary>Motion</summary><label>Cut pacing</label><div class="chips" id="c_pacing"></div><select id="pacing" hidden></select>
  <label>Text library</label><div class="row"><button class="chip" type="button" onclick="openLib()">Browse library (styles and animations)</button></div>
 <label>Text animation</label><div class="chips" id="c_cap_anim"></div><select id="cap_anim" hidden></select>
@@ -266,7 +267,7 @@ sc('stkstyle',['classic','bold','friendly','neon'],'friendly');sc('stkexp',['hap
 function status(kind,txt){$('dot').className='dot '+kind;$('stt').textContent=txt;$('bar').style.display=kind=='run'?'block':'none'}
 async function render(again){
  if(M=='stickman'){const sb={mode:'stickman',commands:$('stkcmd').value,style:$('stkstyle').value,expression:$('stkexp').value,ratio:$('stkratio').value,format:$('stkfmt').value,color:$('stkcol').value,video:$('stkvid').value.trim()};if(!sb.commands.trim()){status('err',tr('Write commands first.'));return}return runjob(sb,true)}
- const b={mode:M,style:$('style').value,lang:$('lang').value,pacing:$('pacing').value,quality:$('quality').value,zoom_style:$('zoom_style').value,hook_style:$('hook_style').value,lut:$('lut').value==='none'?null:$('lut').value,anime_look:parseFloat($('anime_look').value)||0,anime_morph:$('anime_morph').value.trim()||null,anime_palette:$('anime_palette').value,anime_night:$('anime_night').checked,cap_motion:$('cap_motion').value,cap_anim:$('cap_anim').value,cap_preset:$('cap_preset').value,cap_tilt_motion:$('cap_tilt_motion').value,cap_behind:$('cap_behind').checked,cap_guides:$('cap_guides').checked,echo:$('echo').value,hl_box:$('hl_box').value,transitions:$('transitions').value,hook:$('hook').value,cta:$('cta').value,transcript:$('transcript').value};
+ const b={mode:M,style:$('style').value,lang:$('lang').value,pacing:$('pacing').value,quality:$('quality').value,zoom_style:$('zoom_style').value,hook_style:$('hook_style').value,lut:$('lut').value==='none'?null:$('lut').value,anime_look:parseFloat($('anime_look').value)||0,anime_morph:$('anime_morph').value.trim()||null,anime_palette:$('anime_palette').value,anime_night:$('anime_night').checked,cap_motion:$('cap_motion').value,cap_anim:$('cap_anim').value,cap_preset:$('cap_preset').value,cap_tilt_motion:$('cap_tilt_motion').value,cap_behind:$('cap_behind').checked,cap_guides:$('cap_guides').checked,echo:$('echo').value,hl_box:$('hl_box').value,transitions:$('transitions').value,preset:$('preset').value,hook:$('hook').value,cta:$('cta').value,transcript:$('transcript').value};
  if(M=='reel'){
   if(!again){let p=$('path').value.trim();const f=$('file').files[0];
    if(f){status('run',tr('Uploading…'));const r=await fetch('/api/upload?name='+encodeURIComponent(f.name),{method:'POST',body:f});p=(await r.json()).path}
@@ -284,7 +285,7 @@ async function render(again){
  }else{b.idea=$('idea').value;b.script=$('script').value;delete b.lang;b.voice='egypt-male'}
  return runjob(b)}
 
-function projState(){const f={};document.querySelectorAll('input[id],select[id],textarea[id]').forEach(e=>{if(e.type=='file'||e.id=='libq'||e.id=='projname')return;f[e.id]=e.type=='checkbox'?e.checked:e.value});return {mode:M,fields:f,vpath:vpath,overrides:ov}}
+function projState(){const f={};document.querySelectorAll('input[id],select[id],textarea[id]').forEach(e=>{if(e.type=='file'||e.id=='libq'||e.id=='palq'||e.id=='projname')return;f[e.id]=e.type=='checkbox'?e.checked:e.value});return {mode:M,fields:f,vpath:vpath,overrides:ov}}
 function projApply(st){if(st.mode)mode(st.mode);for(const[id,v]of Object.entries(st.fields||{})){const e=$(id);if(!e)continue;if(e.type=='checkbox')e.checked=!!v;else e.value=v}
  document.querySelectorAll('.chips[id^="c_"]').forEach(box=>{const h=$(box.id.slice(2));if(!h)return;box.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.textContent==h.value||c.textContent==tr(h.value)))});
  vpath=st.vpath||'';ov=st.overrides||{};if(vpath&&$('path'))$('path').value=vpath}
@@ -405,4 +406,43 @@ function libDraw(){const q=$('libq').value.trim().toLowerCase();
 function libPick(kind,id){const sid=kind=='style'?'style':'cap_anim';$(sid).value=id;$(sid)._paint&&$(sid)._paint();libDraw()}
 </script><div id="lib"><div class="box"><header><input class="field" id="libq" placeholder="Search styles and animations..." oninput="libDraw()"><div class="chips" id="libk"></div><button class="chip" onclick="closeLib()">Close</button></header>
 <div class="ltags" id="libt"></div><div class="lgrid" id="libg"></div></div></div>
-</body></html>
+<style>#pal{position:fixed;inset:0;background:rgba(4,20,24,.78);display:none;align-items:flex-start;justify-content:center;padding-top:14vh;z-index:60}#pal.on{display:flex}
+#pal .box{width:min(560px,92vw);background:var(--petrol);border:1px solid var(--mint);border-radius:14px;overflow:hidden}#pal input{width:100%;box-sizing:border-box;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:14px 16px;font-size:15px}
+#pal ul{list-style:none;margin:0;padding:6px;max-height:50vh;overflow:auto}#pal li{padding:9px 12px;border-radius:8px;cursor:pointer;display:flex;justify-content:space-between;gap:10px}#pal li.on{background:var(--mint);color:var(--dark)}#pal li small{opacity:.7}
+.chip .bm{font-size:10px;margin-inline-start:6px;background:var(--coral);color:var(--dark);border-radius:99px;padding:0 6px;font-weight:700}</style>
+<div id="pal" onclick="if(event.target==this)palClose()"><div class="box"><input class="field" id="palq" autocomplete="off"><ul id="pall"></ul></div></div>
+<script>
+/* export formats: best match + ETA (the editor only suggests; the default format never changes by itself) */
+let FMT=null,SRC=null;
+Object.assign(AR,{"Format":"الفورمات","Best match":"الأنسب","Command palette":"قائمة الأوامر","Type a command…":"اكتب أمر…","No estimate yet. The first render sets it.":"مفيش تقدير لسه. أول رندر هيحدده.","Longer than this format allows":"أطول من اللي الفورمات بيسمح بيه"});
+function fmtDraw(){if(!FMT)return;const box=$('c_preset');box.innerHTML='';const cur=$('preset').value;
+ FMT.formats.forEach(f=>{const b=document.createElement('button');b.className='chip'+(f.id==cur?' on':'');b.title=f.size+' · '+f.fps+' fps · '+f.note+(f.too_long?' · '+tr('Longer than this format allows'):'');
+  b.textContent=f.label+(f.too_long?' ⚠':'');if(f.best){const m=document.createElement('span');m.className='bm';m.textContent=tr('Best match');b.appendChild(m)}
+  b.onclick=()=>{$('preset').value=f.id;fmtDraw()};box.appendChild(b)});
+ const c=FMT.formats.find(f=>f.id==cur)||FMT.formats[0];let t=c.size+' · '+c.fps+' fps';
+ if(SRC)t+=' · '+SRC.w+'×'+SRC.h+(SRC.d?' · '+SRC.d.toFixed(1)+'s':'');
+ if(c.eta_seconds!=null)t+=' · '+(LANG=='ar'?'الرندر ~ ':'render ~ ')+Math.max(1,Math.round(c.eta_seconds))+(LANG=='ar'?' ث (من آخر '+c.eta_from+' رندر)':' s (from your last '+c.eta_from+' renders)');
+ else t+=' · '+tr('No estimate yet. The first render sets it.');
+ $('fmtnote').textContent=t}
+async function fmtLoad(){const q=new URLSearchParams({w:SRC?SRC.w:0,h:SRC?SRC.h:0,duration:SRC?SRC.d:0,quality:$('quality').value||'standard'});
+ try{FMT=await (await fetch('/api/formats?'+q)).json();fmtDraw()}catch(e){}}
+function fmtFile(f){SRC=null;if(!f){fmtLoad();return}const v=document.createElement('video');v.preload='metadata';v.src=URL.createObjectURL(f);
+ v.onloadedmetadata=()=>{SRC={w:v.videoWidth,h:v.videoHeight,d:v.duration||0};URL.revokeObjectURL(v.src);fmtLoad()};v.onerror=()=>fmtLoad()}
+async function fmtPath(){const p=$('path').value.trim();if(!p){SRC=null;return fmtLoad()}
+ try{const r=await (await fetch('/api/probe?path='+encodeURIComponent(p))).json();SRC=r.width?{w:r.width,h:r.height,d:r.duration}:null}catch(e){SRC=null}fmtLoad()}
+$('path').addEventListener('change',fmtPath);$('c_quality').addEventListener('click',()=>setTimeout(fmtLoad,0));setTimeout(fmtLoad,300);
+{const _sl=setLang;setLang=function(l){_sl(l);fmtDraw();palDraw()}}
+/* command palette: Ctrl/Cmd+K */
+const CMDS=[["Render","رندر",()=>render()],["Reel mode","وضع الريل",()=>mode('reel')],["Story mode","وضع القصة",()=>mode('story')],["Stickman mode","وضع الستيكمان",()=>mode('stickman')],
+ ["Open text library","فتح مكتبة النصوص",()=>openLib()],["Save project","حفظ المشروع",()=>projSave()],["Open project","فتح مشروع",()=>projOpen()],
+ ["Switch language","تبديل اللغة",()=>setLang(LANG=='ar'?'en':'ar')],["Play / pause","تشغيل / إيقاف",()=>toggle()],["Undo","تراجع",()=>edUndo()],["Redo","إعادة",()=>edRedo()],["Split at playhead","قص عند المؤشر",()=>edSplit()],["Timeline zoom: fit","تناسب التايم لاين",()=>tzoom(1)]];
+let PI=0,PL=[];
+function palDraw(){const q=$('palq').value.trim().toLowerCase();PL=CMDS.filter(c=>!q||c[0].toLowerCase().includes(q)||c[1].includes(q));PI=Math.min(PI,Math.max(PL.length-1,0));
+ $('pall').innerHTML=PL.map((c,i)=>`<li class="${i==PI?'on':''}" onclick="palRun(${i})"><span>${LANG=='ar'?c[1]:c[0]}</span><small>${LANG=='ar'?c[0]:c[1]}</small></li>`).join('')}
+function palOpen(){$('pal').classList.add('on');$('palq').value='';$('palq').placeholder=tr('Type a command…');PI=0;palDraw();setTimeout(()=>$('palq').focus(),30)}
+function palClose(){$('pal').classList.remove('on')}
+function palRun(i){const c=PL[i];palClose();if(c)c[2]()}
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='k'){e.preventDefault();e.stopPropagation();$('pal').classList.contains('on')?palClose():palOpen();return}
+ if(!$('pal').classList.contains('on'))return;e.stopPropagation();if(e.key=='Escape'){palClose()}else if(e.key=='ArrowDown'){e.preventDefault();PI=Math.min(PI+1,PL.length-1);palDraw()}else if(e.key=='ArrowUp'){e.preventDefault();PI=Math.max(PI-1,0);palDraw()}else if(e.key=='Enter'){e.preventDefault();palRun(PI)}},true);
+$('palq').addEventListener('input',()=>{PI=0;palDraw()});
+</script></body></html>

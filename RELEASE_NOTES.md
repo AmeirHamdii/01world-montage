@@ -1,3 +1,15 @@
+# v0.31.0
+
+## English
+- Editor: optional export Format chips (TikTok, Shorts, Reels, Square, Landscape, Preview) with a "Best match" tag from the source shape, a too-long warning, and a render estimate learned from your own previous renders. The default format does not change.
+- Editor: Ctrl/Cmd+K command palette (English and Arabic search).
+- New plain-Python `o1montage.formats` and `/api/formats`, `/api/probe`. Ideas only from a user test of another editor; no code copied.
+
+## العربية
+- المحرر: أزرار فورمات التصدير الاختيارية (TikTok وShorts وReels وSquare وLandscape وPreview) مع علامة "الأنسب" حسب شكل المصدر، وتحذير لو الكليب أطول من الفورمات، وتقدير وقت رندر متعلم من رندراتك السابقة. الفورمات الافتراضي ما اتغيرش.
+- المحرر: قائمة أوامر Ctrl/Cmd+K بالبحث بالعربي والإنجليزي.
+- وحدة بايثون جديدة `o1montage.formats` و`/api/formats` و`/api/probe`. أفكار بس من تجربة محرر تاني، ومفيش كود منقول.
+
 # v0.30.0
 
 ## English

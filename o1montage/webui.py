@@ -4,7 +4,7 @@ import json, os, re, sys, threading, time, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
-from . import mcp_server, looks
+from . import mcp_server, looks, formats
 
 WORK = Path(os.environ.get("O1M_WORK", Path.home() / "01world-montage-projects"))
 HTML = (Path(__file__).parent / "ui.html").read_text(encoding="utf-8") if (Path(__file__).parent / "ui.html").exists() else "ui.html missing"
@@ -47,7 +47,10 @@ def start_job(body):
     else:
         video = str(_safe(body["video"]))
         kw = {k: body[k] for k in REEL_KEYS if body.get(k) not in (None, "", [], {})}
-        fn = lambda progress, **k: api.reel(video, out, progress=progress, **k)
+        def fn(progress, **k):
+            r = api.reel(video, out, progress=progress, **k)
+            formats.record(WORK, r, k.get("quality"))
+            return r
     return mcp_server._job(fn, kw, wait=False)
 
 
@@ -76,6 +79,23 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, {"peaks": _A.peaks(_safe(parse_qs(u.query)["path"][0]))})
             except Exception as e:
                 return self._send(403, {"error": str(e)})
+        if u.path == "/api/probe":
+            try:
+                from . import common
+                p = _safe(parse_qs(u.query)["path"][0])
+                w, h = common.video_size(p)
+                return self._send(200, {"width": w, "height": h, "duration": round(common.media_duration(p), 2)})
+            except Exception as e:
+                return self._send(400, {"error": str(e)})
+        if u.path == "/api/formats":
+            try:
+                from . import engine
+                q = parse_qs(u.query)
+                f = lambda k: float(q[k][0]) if q.get(k, [""])[0] else 0
+                return self._send(200, formats.describe(engine.PRESETS, int(f("w")), int(f("h")), f("duration"),
+                                                        q.get("quality", ["standard"])[0], formats.load(WORK)))
+            except Exception as e:
+                return self._send(400, {"error": str(e)})
         if u.path == "/api/library":
             from . import textlib
             return self._send(200, {"items": textlib.catalog()})
