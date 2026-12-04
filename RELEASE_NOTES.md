@@ -1,3 +1,13 @@
+# v0.32.1
+
+## English
+- M1 start: new optional `o1montage.proxy`. Makes a small H.264 proxy (540 px short side, keyframe every 0.5 s, same duration and frame rate) cached under a name built from the file path, size and modification time, so a changed file never reuses an old proxy. `swap()` points a timeline at the proxies and back exactly. Nothing calls it yet; no UI or default change.
+- Measured on a 1-core sandbox (not a user machine): a 60 s 1080p file made a proxy in 7 s (86 MB to 21 MB). Long-video (30 min) and preview-in-browser speed are NOT measured yet.
+
+## العربية
+- بداية M1: وحدة `o1montage.proxy` اختيارية. بتعمل Proxy صغير H.264 (الضلع القصير 540، مفتاح كل نص ثانية، نفس المدة والفريمات) متخزن باسم مبني على المسار والحجم وتاريخ التعديل، فملف اتغير ما بيستخدمش Proxy قديم. `swap()` بيوجّه التايم لاين للـProxy وبيرجعه بدقة. لسه ماحدش بيستدعيها، ولا تغيير في الواجهة أو الافتراضي.
+- اتقاس على جهاز اختبار بنواة واحدة (مش جهاز مستخدم): ملف 60 ثانية 1080p عمل Proxy في 7 ثواني (86 ميجا إلى 21). فيديو طويل (30 دقيقة) وسرعة المعاينة في المتصفح لسه ما اتقاسوش.
+
 # v0.32.0
 
 ## English

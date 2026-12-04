@@ -255,3 +255,33 @@ def test_audio_speed_chain():
     assert _atempo(1.0) == "atempo=1.000000"
     assert _atempo(4.0) == "atempo=2.0,atempo=2.000000"
     assert _atempo(0.25).startswith("atempo=0.5")
+
+
+def test_proxy_keeps_duration_and_swaps_back(tmp_path, monkeypatch):
+    import subprocess
+    from o1montage import proxy, timeline_render as R
+    from o1montage.common import ffmpeg
+    from o1montage.edl import duration
+    monkeypatch.setenv("O1M_PROXY", str(tmp_path / "px"))
+    src = tmp_path / "big.mp4"
+    subprocess.run([ffmpeg(), "-y", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc2=s=1280x720:r=30:d=4", "-f", "lavfi", "-i", "sine=f=300:d=4",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", str(src)], check=True)
+    p = proxy.make(src)
+    assert p.is_file() and not list((tmp_path / "px").glob("*.part*"))
+    assert abs(duration(p) - duration(src)) < 0.1
+    from o1montage.common import video_size
+    assert min(video_size(p)) == 540
+    assert proxy.make(src) == p  # reused, not rebuilt
+    d = T.new(320, 180, 30)
+    m = T.add_media(d, src, "video", 4.0)
+    T.add_clip(d, "V1", m, 0, 0, 3)
+    dp = proxy.swap(d, True)
+    assert dp["media"][m]["path"] == str(p) and dp["media"][m]["orig"] == str(src)
+    assert proxy.swap(dp, False) == d  # exact way back
+    assert d["media"][m]["path"] == str(src)  # input untouched
+    R.render(dp, tmp_path / "o.mp4")
+    assert abs(duration(tmp_path / "o.mp4") - 3.0) < 0.1
+    src.write_bytes(src.read_bytes() + b"\0")  # changed file gets a new proxy name
+    assert proxy.proxy_path(src) != p
+    with pytest.raises(FileNotFoundError):
+        proxy.make(tmp_path / "nope.mp4")
