@@ -1,3 +1,19 @@
+# v0.32.0
+
+## English
+- M0 of the editor plan, engine only (no UI change, defaults unchanged): new `o1montage.timeline`, a multi-track timeline document with insert / overwrite / place edits, split, delete and ripple delete, ripple and normal trim, roll, slip, slide, speed, markers, snapping points and locked tracks.
+- Undo / redo with 200 steps. A failed or invalid edit rolls back and leaves nothing behind.
+- Save with versions (last 10 kept), autosave to a separate recovery file, crash recovery that only offers an autosave newer than the saved file, and a validity check on every load and save.
+- New `o1montage.timeline_render` renders a timeline with one ffmpeg call (stacked video tracks, black gaps, speed with matching audio, mixed audio). Checked with a real render: picture and sound at the expected times.
+- Not connected to the UI yet; that is M1. Research and plan are in docs/PLAN.
+
+## العربية
+- المرحلة M0 من خطة المحرر، المحرك فقط (من غير تغيير في الواجهة والافتراضي زي ما هو): وحدة `o1montage.timeline` جديدة لمستند تايم لاين متعدد المسارات: Insert وOverwrite وPlace، قص وحذف وحذف مع سحب (Ripple)، Trim عادي وRipple، وRoll وSlip وSlide، سرعة، Markers، نقاط Snapping، ومسارات مقفولة.
+- Undo / Redo بـ200 خطوة. أي تعديل فاشل أو غير صالح بيتراجع ومابيسيبش أثر.
+- حفظ بنسخ (آخر 10)، حفظ تلقائي في ملف استرجاع منفصل، واسترجاع بعد الانهيار بيعرض بس نسخة أحدث من الملف المحفوظ، وفحص صلاحية عند كل فتح وحفظ.
+- `o1montage.timeline_render` جديدة بترندر التايم لاين بنداء ffmpeg واحد (مسارات فيديو متراكبة، فجوات سودا، سرعة مع صوت مناسب، مزج الصوت). اتجرّبت برندر حقيقي: الصورة والصوت في الأوقات المتوقعة.
+- لسه مش موصولة بالواجهة، ده M1.
+
 # v0.31.0
 
 ## English

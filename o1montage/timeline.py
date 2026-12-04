@@ -1,0 +1,516 @@
+"""Timeline document (M0 of the editor plan): a multi-track edit decision model with undo/redo, autosave and crash recovery.
+
+Pure data and pure functions. No rendering, no UI. Nothing here runs unless a caller imports it, so existing features are unchanged.
+
+Document (schema 2), all times in seconds:
+  settings: {"w", "h", "fps", "colorspace"}
+  media:    {id: {"path", "kind": "video"|"audio"|"image", "dur"}}
+  tracks:   [{"id", "kind": "video"|"audio", "name", "locked", "muted"}]
+  clips:    [{"id", "track", "media", "start", "in", "out", "speed", "link"}]   start = position on the timeline
+  markers:  [{"id", "t", "label", "color"}]
+A clip covers [start, start + (out - in) / speed) on the timeline. Clips on one track never overlap.
+"""
+from __future__ import annotations
+import copy, json, os, re, time
+from pathlib import Path
+
+SCHEMA = 2
+EPS = 1e-6
+SPEED_MIN, SPEED_MAX = 0.1, 8.0
+HISTORY_LIMIT = 200
+MAX_BYTES = 8_000_000
+
+
+class TimelineError(ValueError):
+    pass
+
+
+def new(w=1080, h=1920, fps=30, colorspace="sdr") -> dict:
+    if w < 16 or h < 16 or not (1 <= fps <= 240):
+        raise TimelineError("bad settings")
+    return {"schema": SCHEMA, "settings": {"w": int(w), "h": int(h), "fps": float(fps), "colorspace": colorspace},
+            "media": {}, "tracks": [{"id": "V1", "kind": "video", "name": "V1", "locked": False, "muted": False},
+                                    {"id": "A1", "kind": "audio", "name": "A1", "locked": False, "muted": False}],
+            "clips": [], "markers": [], "seq": 0}
+
+
+def _id(doc, prefix):
+    doc["seq"] += 1
+    return f"{prefix}{doc['seq']}"
+
+
+def clip_len(c) -> float:
+    return (c["out"] - c["in"]) / c["speed"]
+
+
+def clip_end(c) -> float:
+    return c["start"] + clip_len(c)
+
+
+def duration(doc) -> float:
+    return max((clip_end(c) for c in doc["clips"]), default=0.0)
+
+
+def _track(doc, tid):
+    for t in doc["tracks"]:
+        if t["id"] == tid:
+            return t
+    raise TimelineError(f"no track {tid!r}")
+
+
+def _clip(doc, cid):
+    for c in doc["clips"]:
+        if c["id"] == cid:
+            return c
+    raise TimelineError(f"no clip {cid!r}")
+
+
+def on_track(doc, tid):
+    return sorted((c for c in doc["clips"] if c["track"] == tid), key=lambda c: c["start"])
+
+
+def _unlocked(doc, tid):
+    if _track(doc, tid)["locked"]:
+        raise TimelineError(f"track {tid} is locked")
+
+
+def check(doc) -> list:
+    """Return a list of problems (empty = valid). Used after every edit and after loading a file."""
+    bad = []
+    ids = set()
+    tracks = {t["id"] for t in doc["tracks"]}
+    for c in doc["clips"]:
+        if c["id"] in ids:
+            bad.append(f"duplicate id {c['id']}")
+        ids.add(c["id"])
+        if c["track"] not in tracks:
+            bad.append(f"{c['id']} on a missing track")
+        if c["out"] - c["in"] <= EPS:
+            bad.append(f"{c['id']} has no length")
+        if not (SPEED_MIN - EPS <= c["speed"] <= SPEED_MAX + EPS):
+            bad.append(f"{c['id']} speed out of range")
+        if c["start"] < -EPS:
+            bad.append(f"{c['id']} starts before 0")
+        m = doc["media"].get(c["media"])
+        if m is None:
+            bad.append(f"{c['id']} media missing")
+        elif c["in"] < -EPS or (m.get("dur") and c["out"] > m["dur"] + 1e-3):
+            bad.append(f"{c['id']} outside its media")
+    for t in doc["tracks"]:
+        cl = on_track(doc, t["id"])
+        for a, b in zip(cl, cl[1:]):
+            if clip_end(a) > b["start"] + 1e-4:
+                bad.append(f"overlap on {t['id']}: {a['id']} and {b['id']}")
+    return bad
+
+
+# ---- edit operations: each takes the doc, changes it, returns what it made (or None) ----
+
+def add_media(doc, path, kind, dur=0.0) -> str:
+    if kind not in ("video", "audio", "image"):
+        raise TimelineError("bad media kind")
+    mid = _id(doc, "m")
+    doc["media"][mid] = {"path": str(path), "kind": kind, "dur": float(dur)}
+    return mid
+
+
+def add_track(doc, kind) -> str:
+    if kind not in ("video", "audio"):
+        raise TimelineError("bad track kind")
+    n = sum(1 for t in doc["tracks"] if t["kind"] == kind) + 1
+    tid = f"{'V' if kind == 'video' else 'A'}{n}"
+    doc["tracks"].append({"id": tid, "kind": kind, "name": tid, "locked": False, "muted": False})
+    return tid
+
+
+def set_track(doc, tid, **kw):
+    t = _track(doc, tid)
+    for k, v in kw.items():
+        if k not in ("locked", "muted", "name"):
+            raise TimelineError(f"cannot set {k}")
+        t[k] = v
+
+
+def _free(doc, tid, a, b, skip=()):
+    return all(c["id"] in skip or clip_end(c) <= a + EPS or c["start"] >= b - EPS for c in on_track(doc, tid))
+
+
+def add_clip(doc, track, media, start, t_in=0.0, t_out=None, speed=1.0, mode="overwrite") -> str:
+    """mode: 'insert' pushes later clips right, 'overwrite' cuts away what is under it, 'place' fails if the spot is taken."""
+    _unlocked(doc, track)
+    m = doc["media"].get(media)
+    if m is None:
+        raise TimelineError(f"no media {media!r}")
+    if _track(doc, track)["kind"] == "audio" and m["kind"] == "image":
+        raise TimelineError("an image cannot go on an audio track")
+    t_out = m["dur"] if t_out is None else t_out
+    if not (SPEED_MIN <= speed <= SPEED_MAX):
+        raise TimelineError("speed out of range")
+    if t_out - t_in <= EPS or t_in < 0 or (m["dur"] and t_out > m["dur"] + 1e-3) or start < 0:
+        raise TimelineError("bad clip range")
+    c = {"id": _id(doc, "c"), "track": track, "media": media, "start": float(start), "in": float(t_in), "out": float(t_out), "speed": float(speed), "link": None}
+    a, b = c["start"], clip_end(c)
+    if mode == "insert":
+        for o in on_track(doc, track):
+            if o["start"] + EPS < a < clip_end(o) - EPS:
+                _split_at(doc, o, a)
+        for o in on_track(doc, track):
+            if o["start"] >= a - EPS:
+                o["start"] += b - a
+    elif mode == "overwrite":
+        _carve(doc, track, a, b)
+    elif mode == "place":
+        if not _free(doc, track, a, b):
+            raise TimelineError("spot is taken")
+    else:
+        raise TimelineError("bad mode")
+    doc["clips"].append(c)
+    return c["id"]
+
+
+def _carve(doc, track, a, b):
+    """Remove the span [a, b) from a track: shorten, split or delete what is there."""
+    for o in list(on_track(doc, track)):
+        s, e = o["start"], clip_end(o)
+        if e <= a + EPS or s >= b - EPS:
+            continue
+        if s >= a - EPS and e <= b + EPS:
+            doc["clips"].remove(o)
+        elif s < a - EPS and e > b + EPS:
+            right = _split_at(doc, o, a)
+            _trim_head(right, b)
+        elif s < a - EPS:
+            _trim_tail(o, a)
+        else:
+            _trim_head(o, b)
+
+
+def _trim_tail(c, t):
+    c["out"] = c["in"] + (t - c["start"]) * c["speed"]
+
+
+def _trim_head(c, t):
+    c["in"] += (t - c["start"]) * c["speed"]
+    c["start"] = t
+
+
+def _split_at(doc, c, t):
+    if not (c["start"] + EPS < t < clip_end(c) - EPS):
+        raise TimelineError("split point is outside the clip")
+    r = dict(c)
+    r["id"] = _id(doc, "c")
+    r["start"] = t
+    r["in"] = c["in"] + (t - c["start"]) * c["speed"]
+    c["out"] = r["in"]
+    doc["clips"].append(r)
+    return r
+
+
+def split(doc, cid, t) -> str:
+    c = _clip(doc, cid)
+    _unlocked(doc, c["track"])
+    return _split_at(doc, c, t)["id"]
+
+
+def delete(doc, cid, ripple=False):
+    c = _clip(doc, cid)
+    _unlocked(doc, c["track"])
+    a, b = c["start"], clip_end(c)
+    doc["clips"].remove(c)
+    if ripple:
+        for o in on_track(doc, c["track"]):
+            if o["start"] >= b - EPS:
+                o["start"] -= b - a
+
+
+def move(doc, cid, start, track=None):
+    c = _clip(doc, cid)
+    track = track or c["track"]
+    _unlocked(doc, c["track"])
+    _unlocked(doc, track)
+    if start < 0:
+        raise TimelineError("start before 0")
+    if _track(doc, track)["kind"] != _track(doc, c["track"])["kind"]:
+        raise TimelineError("cannot move between video and audio tracks")
+    if not _free(doc, track, start, start + clip_len(c), skip=(cid,)):
+        raise TimelineError("spot is taken")
+    c["start"], c["track"] = float(start), track
+
+
+def set_speed(doc, cid, speed):
+    c = _clip(doc, cid)
+    _unlocked(doc, c["track"])
+    if not (SPEED_MIN <= speed <= SPEED_MAX):
+        raise TimelineError("speed out of range")
+    old = c["speed"]
+    c["speed"] = float(speed)
+    if not _free(doc, c["track"], c["start"], clip_end(c), skip=(cid,)):
+        c["speed"] = old
+        raise TimelineError("slower clip would hit the next one")
+
+
+def trim(doc, cid, edge, t, mode="normal"):
+    """Trim one edge to timeline time t. mode: 'normal' (gap stays) or 'ripple' (later clips follow the change)."""
+    c = _clip(doc, cid)
+    _unlocked(doc, c["track"])
+    m = doc["media"][c["media"]]
+    if edge not in ("head", "tail") or mode not in ("normal", "ripple"):
+        raise TimelineError("bad trim")
+    others = [o for o in on_track(doc, c["track"]) if o is not c]
+    if edge == "tail":
+        if t - c["start"] <= EPS:
+            raise TimelineError("trim would remove the clip")
+        new_out = c["in"] + (t - c["start"]) * c["speed"]
+        if m["dur"] and new_out > m["dur"] + 1e-3:
+            raise TimelineError("past the end of the media")
+        old_end, old_out = clip_end(c), c["out"]
+        c["out"] = new_out
+        if mode == "ripple":
+            for o in others:
+                if o["start"] >= old_end - EPS:
+                    o["start"] += clip_end(c) - old_end
+        elif not _free(doc, c["track"], c["start"], clip_end(c), skip=(cid,)):
+            c["out"] = old_out
+            raise TimelineError("trim would hit the next clip")
+    else:
+        if clip_end(c) - t <= EPS:
+            raise TimelineError("trim would remove the clip")
+        d = (t - c["start"]) * c["speed"]
+        if c["in"] + d < -EPS:
+            raise TimelineError("before the start of the media")
+        old_start, old_in = c["start"], c["in"]
+        c["in"] += d
+        if mode == "ripple":
+            delta = -d / c["speed"]  # the clip keeps its start; what follows moves by the change in length
+            for o in others:
+                if o["start"] > old_start + EPS:
+                    o["start"] += delta
+        else:
+            c["start"] = t
+            if not _free(doc, c["track"], c["start"], clip_end(c), skip=(cid,)):
+                c["start"], c["in"] = old_start, old_in
+                raise TimelineError("trim would hit the previous clip")
+
+
+def roll(doc, left_id, right_id, t):
+    """Move the cut between two touching clips to t. The total length does not change."""
+    a, b = _clip(doc, left_id), _clip(doc, right_id)
+    if a["track"] != b["track"] or abs(clip_end(a) - b["start"]) > 1e-4:
+        raise TimelineError("clips must touch on the same track")
+    _unlocked(doc, a["track"])
+    ma = doc["media"][a["media"]]
+    na_out = a["in"] + (t - a["start"]) * a["speed"]
+    nb_in = b["in"] + (t - b["start"]) * b["speed"]
+    if t - a["start"] <= EPS or clip_end(b) - t <= EPS:
+        raise TimelineError("roll would remove a clip")
+    if (ma["dur"] and na_out > ma["dur"] + 1e-3) or nb_in < -EPS:
+        raise TimelineError("not enough media to roll")
+    a["out"], b["in"], b["start"] = na_out, nb_in, float(t)
+
+
+def slip(doc, cid, delta):
+    """Change which part of the source a clip shows, without moving it or changing its length."""
+    c = _clip(doc, cid)
+    _unlocked(doc, c["track"])
+    m = doc["media"][c["media"]]
+    d = delta * c["speed"]
+    if c["in"] + d < -EPS or (m["dur"] and c["out"] + d > m["dur"] + 1e-3):
+        raise TimelineError("not enough media to slip")
+    c["in"] += d
+    c["out"] += d
+
+
+def slide(doc, cid, delta):
+    """Move a clip along the timeline; its neighbours (touching on both sides) get shorter or longer."""
+    c = _clip(doc, cid)
+    _unlocked(doc, c["track"])
+    cl = on_track(doc, c["track"])
+    i = cl.index(c)
+    left = cl[i - 1] if i > 0 and abs(clip_end(cl[i - 1]) - c["start"]) < 1e-4 else None
+    right = cl[i + 1] if i + 1 < len(cl) and abs(clip_end(c) - cl[i + 1]["start"]) < 1e-4 else None
+    if left is None or right is None:
+        raise TimelineError("slide needs a touching clip on both sides")
+    ml = doc["media"][left["media"]]
+    l_out = left["out"] + delta * left["speed"]
+    r_in = right["in"] + delta * right["speed"]
+    if l_out - left["in"] <= EPS or clip_end(right) - (c["start"] + delta + clip_len(c)) <= EPS:
+        raise TimelineError("slide would remove a clip")
+    if (ml["dur"] and l_out > ml["dur"] + 1e-3) or r_in < -EPS:
+        raise TimelineError("not enough media to slide")
+    left["out"], right["in"] = l_out, r_in
+    c["start"] += delta
+    right["start"] += delta
+
+
+def add_marker(doc, t, label="", color="coral") -> str:
+    if t < 0:
+        raise TimelineError("marker before 0")
+    mk = {"id": _id(doc, "k"), "t": float(t), "label": str(label), "color": color}
+    doc["markers"].append(mk)
+    doc["markers"].sort(key=lambda m: m["t"])
+    return mk["id"]
+
+
+def snap_points(doc, skip=()) -> list:
+    """Every clip edge and marker time, for Snapping."""
+    pts = {0.0}
+    for c in doc["clips"]:
+        if c["id"] not in skip:
+            pts.add(round(c["start"], 6))
+            pts.add(round(clip_end(c), 6))
+    pts.update(round(m["t"], 6) for m in doc["markers"])
+    return sorted(pts)
+
+
+def snap(doc, t, tol=0.1, skip=()) -> float:
+    best = min(snap_points(doc, skip), key=lambda p: abs(p - t))
+    return best if abs(best - t) <= tol else t
+
+
+# ---- undo / redo ----
+
+class Session:
+    """A document plus its undo history. Every edit goes through `do`, which checks the result and rolls back on failure,
+    so a failed or invalid edit never leaves a half-changed timeline."""
+
+    def __init__(self, doc=None):
+        self.doc = doc if doc is not None else new()
+        self._undo, self._redo = [], []
+        self.dirty = False
+
+    def do(self, fn, *a, label=None, **kw):
+        before = copy.deepcopy(self.doc)
+        try:
+            r = fn(self.doc, *a, **kw)
+            bad = check(self.doc)
+            if bad:
+                raise TimelineError("; ".join(bad[:3]))
+        except Exception:
+            self.doc = before
+            raise
+        self._undo.append((label or fn.__name__, before))
+        del self._undo[:-HISTORY_LIMIT]
+        self._redo.clear()
+        self.dirty = True
+        return r
+
+    def can_undo(self):
+        return bool(self._undo)
+
+    def can_redo(self):
+        return bool(self._redo)
+
+    def undo(self):
+        if not self._undo:
+            return None
+        label, before = self._undo.pop()
+        self._redo.append((label, self.doc))
+        self.doc = before
+        self.dirty = True
+        return label
+
+    def redo(self):
+        if not self._redo:
+            return None
+        label, after = self._redo.pop()
+        self._undo.append((label, self.doc))
+        self.doc = after
+        self.dirty = True
+        return label
+
+    def history(self):
+        return [l for l, _ in self._undo]
+
+
+# ---- files: save, autosave, recovery, versions ----
+
+def _root(work=None) -> Path:
+    base = Path(work) if work else Path(os.environ.get("O1M_WORK", Path.home() / "01world-montage-projects"))
+    d = base / "timelines"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def _slug(name) -> str:
+    s = re.sub(r"[^\w\- ]", "", str(name or ""), flags=re.UNICODE).strip().replace(" ", "-").strip(".-")[:80]
+    if not s:
+        raise TimelineError("project name is empty")
+    return s
+
+
+def _write(p: Path, doc: dict):
+    raw = json.dumps(doc, ensure_ascii=False, indent=1)
+    if len(raw.encode("utf-8")) > MAX_BYTES:
+        raise TimelineError("project too large")
+    tmp = p.with_name(p.name + ".tmp")
+    tmp.write_text(raw, encoding="utf-8")
+    os.replace(tmp, p)
+
+
+def save(name, doc, work=None, keep_versions=10) -> dict:
+    bad = check(doc)
+    if bad:
+        raise TimelineError("refusing to save an invalid timeline: " + "; ".join(bad[:3]))
+    d, s = _root(work), _slug(name)
+    p = d / f"{s}.o1t.json"
+    if p.exists():
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        ver, n = d / f"{s}.v{stamp}.o1t.json", 1
+        while ver.exists():
+            ver, n = d / f"{s}.v{stamp}-{n}.o1t.json", n + 1
+        p.replace(ver)
+        for old in sorted(d.glob(f"{s}.v*.o1t.json"))[:-keep_versions]:
+            old.unlink()
+    _write(p, doc)
+    (d / f"{s}.autosave.o1t.json").unlink(missing_ok=True)
+    return {"name": s, "path": str(p)}
+
+
+def autosave(name, doc, work=None) -> str:
+    """Write the recovery copy next to the project. Never touches the saved file."""
+    p = _root(work) / f"{_slug(name)}.autosave.o1t.json"
+    _write(p, doc)
+    return str(p)
+
+
+def _read(p: Path) -> dict:
+    doc = json.loads(p.read_text(encoding="utf-8"))
+    if doc.get("schema") != SCHEMA:
+        raise TimelineError(f"unsupported schema {doc.get('schema')!r}")
+    bad = check(doc)
+    if bad:
+        raise TimelineError("file is not a valid timeline: " + "; ".join(bad[:3]))
+    return doc
+
+
+def load(name, work=None) -> dict:
+    p = _root(work) / f"{_slug(name)}.o1t.json"
+    if not p.is_file():
+        raise FileNotFoundError(f"no timeline named {_slug(name)!r}")
+    return _read(p)
+
+
+def recover(name, work=None):
+    """Return the autosaved document if it is newer than the saved file (or there is no saved file), else None.
+    A damaged autosave is ignored."""
+    d, s = _root(work), _slug(name)
+    a, p = d / f"{s}.autosave.o1t.json", d / f"{s}.o1t.json"
+    if not a.is_file() or (p.is_file() and a.stat().st_mtime <= p.stat().st_mtime):
+        return None
+    try:
+        return _read(a)
+    except Exception:
+        return None
+
+
+def versions(name, work=None) -> list:
+    d, s = _root(work), _slug(name)
+    return [p.name for p in sorted(d.glob(f"{s}.v*.o1t.json"), reverse=True)]
+
+
+def restore_version(name, version_file, work=None) -> dict:
+    d, s = _root(work), _slug(name)
+    p = d / Path(version_file).name  # a file name only, never a path
+    if not p.is_file() or not p.name.startswith(s + ".v"):
+        raise FileNotFoundError("no such version")
+    return _read(p)
