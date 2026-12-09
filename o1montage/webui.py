@@ -141,6 +141,25 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, {"versions": studio().versions()})
             except Exception as e:
                 return self._send(400, {"error": f"{type(e).__name__}: {e}"})
+        if u.path in ("/api/timeline/thumb", "/api/timeline/wave"):
+            try:
+                from . import timeline_media as M, timeline_ui as U
+                q = parse_qs(u.query)
+                p = U.safe_media(q["path"][0], WORK)
+                t0, t1 = float(q.get("t0", ["0"])[0]), float(q.get("t1", ["1"])[0])
+                if u.path.endswith("thumb"):
+                    data = M.strip(p, t0, t1, int(q.get("n", ["6"])[0]), int(q.get("h", ["72"])[0]), WORK)
+                else:
+                    data = M.wave(p, t0, t1, int(q.get("w", ["600"])[0]), int(q.get("h", ["64"])[0]), WORK)
+                self.send_response(200)
+                self.send_header("Content-Type", "image/png")
+                self.send_header("Content-Length", str(len(data)))
+                self.send_header("Cache-Control", "public, max-age=3600")
+                self.end_headers()
+                self.wfile.write(data)
+                return
+            except Exception as e:
+                return self._send(400, {"error": f"{type(e).__name__}: {e}"})
         if u.path == "/api/options":
             from . import captions
             return self._send(200, {**looks.describe(), "styles": list(getattr(captions, "STYLES", []) or ["hormozi", "mrbeast", "behind", "podcast", "cinematic", "motion3d", "numbers"])})

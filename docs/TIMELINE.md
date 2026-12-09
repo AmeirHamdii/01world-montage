@@ -34,7 +34,9 @@ Start the editor (`01world-montage ui`) and open `/timeline`, or press **Timelin
 - Files: **Save** writes `<work>/timelines/NAME.o1t.json` and keeps the last 10 versions; edits autosave to a recovery copy, and opening a timeline with a newer autosave offers to open it. **Restore** brings back an older version.
 - **Render** renders the open timeline with `timeline_render` and plays the result in the inspector.
 - Media is read only from the project folder or the home folder.
-- Not built yet: dragging a clip to another track (the engine supports it; the page does not), dragging from the media bin onto the timeline, waveforms and thumbnails on clips, and the proxy preview.
+- Clips show a filmstrip of their own frames (video, images) or their own waveform (audio tracks), cached on disk. Dragging a clip to another track works; the target track lights up.
+- Checked with real input, not only by hand: `python scripts/check_timeline_page.py` drives Chrome through Playwright (mouse drag, drag to another track, S key, Ctrl+Z) and checks every step against the server's document.
+- Not built yet: dragging from the media bin onto the timeline, rolling/slip/slide from the page, and the proxy preview.
 
 ### العربية
 تشغّل المحرر (`01world-montage ui`) وتفتح `/timeline`، أو تدوس **Timeline** في هيدر المحرر.
@@ -44,4 +46,6 @@ Start the editor (`01world-montage ui`) and open `/timeline`, or press **Timelin
 - الملفات: **حفظ** بيكتب `<work>/timelines/NAME.o1t.json` ويحتفظ بآخر ١٠ نسخ؛ التعديلات بتتحفظ تلقائي في نسخة استرجاع، وفتح تايم لاين عنده حفظ تلقائي أحدث بيعرض تفتحه. **رجّع** بيرجع نسخة قديمة.
 - **رندر** بيرندر التايم لاين المفتوح بـ`timeline_render` ويشغّل الناتج في الخصائص.
 - الميديا بتتقرا من فولدر المشروع أو فولدر المستخدم بس.
-- لسه ما اتبناش: سحب كليب لمسار تاني (المحرك بيدعمه والصفحة لأ)، والسحب من مكتبة الميديا على التايم لاين، والموجات والصور المصغرة على الكليبات، ومعاينة الـProxy.
+- الكليبات عليها شريط صور من فريماتها (فيديو وصور) أو موجتها الصوتية (مسارات الصوت)، متخزنة على القرص. وسحب الكليب لمسار تاني شغال، والمسار الهدف بيضيء.
+- متأكد منه بمدخلات حقيقية مش بالإيد بس: `python scripts/check_timeline_page.py` بيدير Chrome بـPlaywright (سحب بالماوس، سحب لمسار تاني، زرار S، Ctrl+Z) وبيتحقق من كل خطوة على مستند السيرفر.
+- لسه ما اتبناش: السحب من مكتبة الميديا على التايم لاين، وroll/slip/slide من الصفحة، ومعاينة الـProxy.

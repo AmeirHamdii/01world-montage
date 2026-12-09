@@ -73,7 +73,12 @@ border:1px solid rgba(247,242,231,.25);overflow:hidden;cursor:grab;user-select:n
 .clip.audio{background:linear-gradient(180deg,#1f5a4f,#17453c)}
 .clip.sel{border-color:var(--coral);box-shadow:0 0 0 1px var(--coral) inset}
 .clip .nm{position:absolute;inset:0;padding:3px 7px;font:600 10.5px Sans;direction:ltr;text-align:start;
-white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--sand);pointer-events:none}
+white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--sand);pointer-events:none;
+text-shadow:0 1px 3px rgba(0,0,0,.85)}
+.clip .art{position:absolute;inset:1px;border-radius:6px;background-size:100% 100%;background-repeat:no-repeat;
+pointer-events:none;opacity:.85}
+.clip.audio .art{opacity:.95;inset:5px 1px}
+.lane.drop{background:rgba(143,214,196,.10);box-shadow:inset 0 0 0 1px rgba(143,214,196,.55)}
 .clip .hd{position:absolute;top:0;bottom:0;left:0;width:7px;cursor:ew-resize}
 .clip .tl2{position:absolute;top:0;bottom:0;right:0;width:7px;cursor:ew-resize}
 .clip.drag{opacity:.85;cursor:grabbing}
@@ -220,9 +225,15 @@ function draw(){
     const clips=doc.clips.filter(c=>c.track===tk.id).sort((a,b)=>a.start-b.start);
     const blocks=clips.map(c=>{
       const m=mediaOf(c.media);
+      const wpx=Math.max(clipLen(c)*pps,3);
+      let art='';
+      if(tk.kind==='audio')art=`<div class="art" style="background-image:url('${waveUrl(m.path,c.in,c.out,Math.round(wpx),34)}')"></div>`;
+      else if(m.kind==='video'){const n=Math.max(1,Math.min(12,Math.round(wpx/90)));
+        art=`<div class="art" style="background-image:url('${stripUrl(m.path,c.in,c.out,n,52)}')"></div>`}
+      else if(m.kind==='image')art=`<div class="art" style="background-image:url('${stripUrl(m.path,0,0.1,1,52)}')"></div>`;
       return `<div class="clip${tk.kind==='audio'?' audio':''}${c.id===sel?' sel':''}" data-cid="${c.id}"
-        style="left:${c.start*pps}px;width:${Math.max(clipLen(c)*pps,3)}px" title="${esc(m.path)} — ${fmt(clipLen(c))}">
-        <div class="hd" data-edge="head"></div><div class="nm">${esc(m.path.split(/[\\/]/).pop())}${c.speed!==1?' ×'+c.speed:''}</div><div class="tl2" data-edge="tail"></div></div>`
+        style="left:${c.start*pps}px;width:${wpx}px" title="${esc(m.path)} — ${fmt(clipLen(c))}">
+        ${art}<div class="hd" data-edge="head"></div><div class="nm">${esc(m.path.split(/[\\/]/).pop())}${c.speed!==1?' ×'+c.speed:''}</div><div class="tl2" data-edge="tail"></div></div>`
     }).join('');
     return `<div class="trk"><div class="tl"><b>${tk.name}</b><div class="tg">
       <button class="${tk.muted?'on':''}" onclick="toggleTrack('${tk.id}','muted')" title="كتم">M</button>
@@ -251,6 +262,11 @@ function draw(){
   if(!doc.clips.length)status(tr('empty'));
 }
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+
+function stripUrl(p,t0,t1,n,h){return '/api/timeline/thumb?path='+encodeURIComponent(p)+'&t0='+t0.toFixed(3)+'&t1='+t1.toFixed(3)+'&n='+n+'&h='+h}
+function waveUrl(p,t0,t1,w,h){return '/api/timeline/wave?path='+encodeURIComponent(p)+'&t0='+t0.toFixed(3)+'&t1='+t1.toFixed(3)+'&w='+w+'&h='+h}
+function laneUnder(e){const el=document.elementFromPoint(e.clientX,e.clientY);const l=el&&el.closest?el.closest('.lane'):null;return l&&l.dataset.track?l:null}
+
 
 function drawMedia(){
   const items=Object.entries(S.doc.media);
@@ -372,7 +388,8 @@ $('rows').addEventListener('mousedown',e=>{
 });
 window.addEventListener('mousemove',e=>{
   if(!drag)return;const dt=(e.clientX-drag.x0)/pps;
-  if(drag.mode==='move')drag.el.style.left=Math.max(0,(drag.start+dt)*pps)+'px';
+  if(drag.mode==='move'){drag.el.style.left=Math.max(0,(drag.start+dt)*pps)+'px';
+    const l=laneUnder(e);document.querySelectorAll('.lane').forEach(x=>x.classList.toggle('drop',x===l))}
   else if(drag.mode==='head'){drag.el.style.left=Math.max(0,(drag.start+dt)*pps)+'px';drag.el.style.width=Math.max(3,(drag.out-drag.in)/clipOf(drag.cid).speed*pps-dt*pps)+'px'}
   else drag.el.style.width=Math.max(3,((drag.out-drag.in)/clipOf(drag.cid).speed+dt)*pps)+'px';
 });
@@ -380,9 +397,13 @@ window.addEventListener('mouseup',async e=>{
   if(!drag)return;const d=drag;drag=null;d.el.classList.remove('drag');
   const dt=(e.clientX-d.x0)/pps;
   try{
+    document.querySelectorAll('.lane').forEach(x=>x.classList.remove('drop'));
     if(d.mode==='move'){
       let t=Math.max(0,d.start+dt);const s=await api('/api/timeline/snap?t='+t+'&tol=0.12&skip='+d.cid);t=s.t;
-      await op('move',{cid:d.cid,start:+t.toFixed(3)});
+      const l=laneUnder(e);const tid=l?l.dataset.track:null;
+      const args={cid:d.cid,start:+t.toFixed(3)};
+      if(tid&&tid!==clipOf(d.cid).track)args.track=tid;
+      await op('move',args);
     }else if(d.mode==='head'){
       let t=Math.max(0,d.start+dt);const s=await api('/api/timeline/snap?t='+t+'&tol=0.12&skip='+d.cid);t=s.t;
       await op('trim',{cid:d.cid,edge:'head',t:+t.toFixed(3)});
@@ -432,7 +453,7 @@ async function boot(){
   if(q0.get('lang')==='en'||q0.get('lang')==='ar')LANG=q0.get('lang');
   applyLang();
   try{setState(await api('/api/timeline'))}catch(e){return}
-  if(S.doc.clips.length)fit();
+  if(S.doc.clips.length)setTimeout(fit,30);
   const q=new URLSearchParams(location.search);
   if(q.get('selftest'))await selftest(q);
   else if(q.get('demo'))await demo();

@@ -1,3 +1,19 @@
+# v0.33.1
+
+## English
+- Timeline page: clips now carry a filmstrip of their own frames (video and images) or their own waveform (audio tracks), drawn from the file with ffmpeg and cached by file time and range, so zooming does not decode anything twice.
+- Dragging a clip down to another video track works on the page; the target track lights up while you drag, and a refused move leaves the clip where it was.
+- The page fits the timeline to the window when it opens (it used to fit against a width measured before layout).
+- New `scripts/check_timeline_page.py`: starts the editor on a spare port, drives Chrome through Playwright with real mouse and keyboard events, and checks each step against the server's document. 6 of 6 pass: the clip is drawn, it carries a filmstrip, a 120 px drag moves it 0.55 s, a drag to the second video track lands on V2, the S key splits, Ctrl+Z undoes.
+- Not verified yet: very long timelines, and a slow disk where many strips are built at once.
+
+## العربية
+- صفحة التايم لاين: الكليبات بقى عليها شريط صور من الفريمات بتاعتها (فيديو وصور) أو الموجة الصوتية بتاعتها (مسارات الصوت)، مرسومين من الملف نفسه بـffmpeg ومتخزنين حسب تاريخ الملف والمدى، فالزوم مش بيفك تشفير حاجة مرتين.
+- سحب كليب لمسار فيديو تاني بقى شغال من الصفحة؛ المسار اللي تحتك بيضيء وانت بتسحب، والسحب المرفوض بيسيب الكليب مكانه.
+- الصفحة بقت بتلائم التايم لاين على عرض النافذة لما تفتح (قبل كده كانت بتلائم على عرض اتقاس قبل الترتيب).
+- سكربت جديد `scripts/check_timeline_page.py`: بيشغّل المحرر على بورت فاضي، ويدير Chrome بـPlaywright بماوس وكيبورد حقيقيين، وبيتحقق من كل خطوة على مستند السيرفر. ٦ من ٦ نجحوا: الكليب اترسم، وعليه شريط صور، وسحب ١٢٠ بكسل حركه ٠.٥٥ ثانية، والسحب للمسار التاني وصل V2، وزرار S قص، وCtrl+Z رجّع.
+- لسه ما اتأكدش: التايم لاينات الطويلة جدًا، والقرص البطيء لو اتعمل شرايط كتير في نفس الوقت.
+
 # v0.33.0
 
 ## English
