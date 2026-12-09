@@ -16,3 +16,5 @@ sfx-local/
 # private reel script (not for the repo)
 o1montage/songreel.py
 INSTALL_FOR_QA.md
+
+tests/acceptance_defects.py

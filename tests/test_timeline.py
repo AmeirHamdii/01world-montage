@@ -285,3 +285,64 @@ def test_proxy_keeps_duration_and_swaps_back(tmp_path, monkeypatch):
     assert proxy.proxy_path(src) != p
     with pytest.raises(FileNotFoundError):
         proxy.make(tmp_path / "nope.mp4")
+
+
+# ---- linked picture and sound ----
+
+def _pair(doc):
+    """A 2 s picture on V1 and its sound on A1, linked."""
+    v = T.add_clip(doc, "V1", T.add_media(doc, "/tmp/v.mp4", "video", 10.0), 1.0, 0.0, 2.0)
+    a = T.add_clip(doc, "A1", T.add_media(doc, "/tmp/a.m4a", "audio", 10.0), 1.0, 0.0, 2.0)
+    T.link(doc, v, a)
+    return v, a
+
+
+def test_linking_needs_the_same_length_and_moves_the_pair_together():
+    doc = T.new()
+    v, a = _pair(doc)
+    assert T.check(doc) == []
+    assert {c["id"] for c in T.linked(doc, v)} == {v, a}
+    T.move(doc, v, 4.0)
+    assert T.clip_of(doc, a)["start"] == pytest.approx(4.0)
+    T.move(doc, a, 2.5)
+    assert T.clip_of(doc, v)["start"] == pytest.approx(2.5)
+    T.add_track(doc, "video")
+    T.move(doc, v, 6.0, "V2")          # picture changes track; the sound keeps the time on its own
+    assert T.clip_of(doc, v)["track"] == "V2" and T.clip_of(doc, a)["start"] == pytest.approx(6.0)
+
+
+def test_linking_refuses_clips_of_different_length():
+    doc = T.new()
+    v = T.add_clip(doc, "V1", T.add_media(doc, "/tmp/v.mp4", "video", 10.0), 0.0, 0.0, 2.0)
+    a = T.add_clip(doc, "A1", T.add_media(doc, "/tmp/a.m4a", "audio", 10.0), 0.0, 0.0, 1.0)
+    with pytest.raises(T.TimelineError):
+        T.link(doc, v, a)
+
+
+def test_a_refused_move_leaves_the_pair_alone():
+    doc = T.new()
+    v, a = _pair(doc)
+    other = T.add_clip(doc, "A1", T.add_media(doc, "/tmp/b.m4a", "audio", 10.0), 5.0, 0.0, 1.0)
+    with pytest.raises(T.TimelineError):
+        T.move(doc, v, 4.5)            # the sound would land on the other audio clip
+    assert T.clip_of(doc, v)["start"] == pytest.approx(1.0)
+    assert T.clip_of(doc, a)["start"] == pytest.approx(1.0)
+    assert T.clip_of(doc, other)["start"] == pytest.approx(5.0)
+
+
+def test_deleting_or_splitting_one_side_carries_the_other():
+    doc = T.new()
+    v, a = _pair(doc)
+    right = T.split(doc, v, 2.0)
+    assert len(doc["clips"]) == 4
+    right_a = [c for c in doc["clips"] if c["track"] == "A1" and c["id"] != a][0]
+    assert {c["id"] for c in T.linked(doc, v)} == {v, a}
+    assert {c["id"] for c in T.linked(doc, right)} == {right, right_a["id"]}
+    assert T.clip_of(doc, v)["link"] != T.clip_of(doc, right)["link"]
+    T.delete(doc, right)
+    assert {c["id"] for c in doc["clips"]} == {v, a}
+    T.unlink(doc, v)
+    assert T.clip_of(doc, v)["link"] is None and T.clip_of(doc, a)["link"] is None
+    T.move(doc, v, 7.0)
+    assert T.clip_of(doc, a)["start"] == pytest.approx(1.0)
+    assert T.check(doc) == []

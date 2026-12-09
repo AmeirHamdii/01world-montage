@@ -39,6 +39,11 @@ def _id(doc, prefix):
     return f"{prefix}{doc['seq']}"
 
 
+def clip_of(doc, cid):
+    """The clip with this id; raises when it is not on the timeline."""
+    return _clip(doc, cid)
+
+
 def clip_len(c) -> float:
     return (c["out"] - c["in"]) / c["speed"]
 
@@ -67,6 +72,35 @@ def _clip(doc, cid):
 
 def on_track(doc, tid):
     return sorted((c for c in doc["clips"] if c["track"] == tid), key=lambda c: c["start"])
+
+
+def linked(doc, cid):
+    """The clip and everything linked to it: an audio clip follows its picture, and the other way round."""
+    c = _clip(doc, cid)
+    g = c.get("link")
+    return [c] if not g else [o for o in doc["clips"] if o.get("link") == g]
+
+
+def link(doc, cid, other):
+    """Link two clips (picture and its sound) so moving, splitting or deleting one takes the other along."""
+    a, b = _clip(doc, cid), _clip(doc, other)
+    if a is b:
+        raise TimelineError("cannot link a clip to itself")
+    if abs(clip_len(a) - clip_len(b)) > 1e-3:
+        raise TimelineError("linked clips must be the same length")
+    group = {c["id"]: c for c in linked(doc, cid) + linked(doc, other)}
+    g = _id(doc, "l")
+    for c in group.values():
+        c["link"] = g
+    return g
+
+
+def unlink(doc, cid):
+    """Break the link: the clips stay where they are and move on their own from now on."""
+    group = linked(doc, cid)
+    for c in group:
+        c["link"] = None
+    return len(group)
 
 
 def _unlocked(doc, tid):
@@ -207,16 +241,35 @@ def _split_at(doc, c, t):
 
 
 def split(doc, cid, t) -> str:
+    """Split at t. A linked partner is split at the same time and the two halves are linked in pairs."""
     c = _clip(doc, cid)
     _unlocked(doc, c["track"])
-    return _split_at(doc, c, t)["id"]
+    partners = [o for o in linked(doc, cid) if o["id"] != cid]
+    made = _split_at(doc, c, t)
+    if not partners:
+        return made["id"]
+    right = [made]
+    for p in partners:
+        _unlocked(doc, p["track"])
+        if p["start"] + EPS < t < clip_end(p) - EPS:
+            right.append(_split_at(doc, p, t))
+    gl, gr = _id(doc, "l"), _id(doc, "l")
+    for o in [c] + partners:
+        o["link"] = gl
+    for o in right:
+        o["link"] = gr
+    return made["id"]
 
 
 def delete(doc, cid, ripple=False):
+    """Delete a clip, and anything linked to it."""
     c = _clip(doc, cid)
-    _unlocked(doc, c["track"])
+    group = linked(doc, cid)
+    for o in group:
+        _unlocked(doc, o["track"])
     a, b = c["start"], clip_end(c)
-    doc["clips"].remove(c)
+    for o in group:
+        doc["clips"].remove(o)
     if ripple:
         for o in on_track(doc, c["track"]):
             if o["start"] >= b - EPS:
@@ -224,17 +277,30 @@ def delete(doc, cid, ripple=False):
 
 
 def move(doc, cid, start, track=None):
+    """Move a clip. Anything linked to it moves by the same amount, so picture and sound stay in step."""
     c = _clip(doc, cid)
     track = track or c["track"]
-    _unlocked(doc, c["track"])
+    group = linked(doc, cid)
+    for o in group:
+        _unlocked(doc, o["track"])
     _unlocked(doc, track)
+    delta = float(start) - c["start"]
     if start < 0:
         raise TimelineError("start before 0")
     if _track(doc, track)["kind"] != _track(doc, c["track"])["kind"]:
         raise TimelineError("cannot move between video and audio tracks")
-    if not _free(doc, track, start, start + clip_len(c), skip=(cid,)):
-        raise TimelineError("spot is taken")
-    c["start"], c["track"] = float(start), track
+    ids = tuple(o["id"] for o in group)
+    targets = []
+    for o in group:
+        t = track if o is c else o["track"]
+        s = o["start"] + delta
+        if s < -EPS:
+            raise TimelineError("start before 0")
+        if not _free(doc, t, s, s + clip_len(o), skip=ids):
+            raise TimelineError("spot is taken")
+        targets.append((o, t, s))
+    for o, t, s in targets:
+        o["start"], o["track"] = s, t
 
 
 def set_speed(doc, cid, speed):

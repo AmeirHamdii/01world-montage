@@ -1,3 +1,21 @@
+# v0.35.0
+
+## English
+- Copy and paste on the timeline page: Ctrl+C / Ctrl+V puts a copy at the playhead, Ctrl+X cuts. A copied picture takes its linked sound with it, and the pasted pair is linked too.
+- Picture and sound can be linked (Ctrl+L, Ctrl+Shift+L to break it). A linked clip moves, splits and deletes together with its partner; the link is stored in the document, so it survives saving and reopening.
+- Roll, slip and slide from the page with the mouse: Alt+drag the body slips the source, Shift+Alt+drag slides the clip between its neighbours, Alt+drag a cut rolls it.
+- A preview player above the inspector shows the frame under the playhead, with a proxy switch that reads the light proxy copy instead of the original at the same timecode.
+- New `scripts/check_m1_leftovers.py`: 8 of 8 pass with real mouse and keyboard in Chrome, each checked against the server's document.
+- Not verified yet: very long sequences (the page draws every clip), and linking clips whose media differ in length.
+
+## العربية
+- نسخ ولصق على صفحة التايم لاين: Ctrl+C وCtrl+V بينزلوا نسخة عند المؤشر، وCtrl+X بيقص. الكليب المنسوخ بياخد صوته المربوط معاه، والنسخة بتنزل مترابطة.
+- الصورة والصوت بقوا ينفع يتربطوا (Ctrl+L، وCtrl+Shift+L بيفك). الكليب المربوط بيتحرك ويتقسم ويتشال هو وشريكه مع بعض، والربط متخزن في المستند فبيفضل بعد الحفظ والفتح.
+- roll وslip وslide من الصفحة بالماوس: Alt+سحب الجسم = slip، Shift+Alt+سحب = slide، Alt+سحب نقطة القص = roll.
+- مشغّل معاينة فوق الخصائص بيعرض الفريم اللي تحت المؤشر، وفيه سويتش بروكسي بيقرا من نسخة البروكسي الخفيفة بدل الأصل وبنفس التوقيت.
+- سكربت جديد `scripts/check_m1_leftovers.py`: ٨ من ٨ نجحوا بماوس وكيبورد حقيقيين في Chrome، وكل خطوة متحقق منها على مستند السيرفر.
+- لسه ما اتأكدش: تسلسلات طويلة جداً (الصفحة بترسم كل الكليبات)، وربط كليبين ميديا مدتها مختلفة.
+
 # v0.34.0
 
 ## English

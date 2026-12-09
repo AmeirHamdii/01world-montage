@@ -96,6 +96,10 @@ padding:7px 16px;border-radius:99px;font-weight:700;opacity:0;transition:.25s;po
 #toast.on{opacity:1}
 #rec{display:none;padding:8px;border:1px solid var(--coral);border-radius:8px;margin-bottom:8px;font-size:11.5px}
 #rec.on{display:block}
+#prev{padding:8px;border:1px solid var(--line);border-radius:9px;margin-bottom:10px}
+#prev video{width:100%;max-height:220px;border-radius:7px;background:#000;display:none;object-fit:contain}
+#prev .pvh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:11.5px}
+#pvInfo{font-size:11px;color:var(--mut);margin-top:4px}
 #trwrap{display:none;padding:8px;border-bottom:1px solid var(--line);max-height:190px;overflow:auto;direction:ltr}
 #trwrap.on{display:block}
 #twords-list{margin:4px 0;line-height:1.9;direction:inherit}
@@ -170,6 +174,12 @@ video{width:100%;border-radius:8px;margin-top:8px;background:#000}
   <section class="panel" id="insp">
     <h2><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h10M4 12h16M4 18h7"/></svg><span id="hInsp">الخصائص</span></h2>
     <div class="body">
+      <div id="prev">
+        <div class="pvh"><b id="lPrev">المعاينة</b>
+          <label style="display:flex;gap:5px;align-items:center"><input type="checkbox" id="useProxy" onchange="updatePreview(true)" style="width:auto"> <span id="lProxy">بروكسي</span></label></div>
+        <video id="pv" muted playsinline preload="auto"></video>
+        <div id="pvInfo" dir="ltr"></div>
+      </div>
       <div id="clipProps">
         <div class="row"><label id="lStart">البداية</label><input id="pStart" type="number" step="0.05" min="0" dir="ltr"></div>
         <div class="row"><label id="lIn">من</label><input id="pIn" type="number" step="0.05" min="0" dir="ltr"></div>
@@ -225,7 +235,7 @@ async function api(path,body){
   if(!r.ok||j.error){const m=j.error||('HTTP '+r.status);status(tr('err')+': '+m,'err');throw new Error(m)}
   return j;
 }
-function setState(s){S=s;if(sel&&!s.doc.clips.some(c=>c.id===sel))sel=null;draw();}
+function setState(s){S=s;if(sel&&!s.doc.clips.some(c=>c.id===sel))sel=null;draw();updatePreview();}
 function trackOf(tid){return S.doc.tracks.find(t=>t.id===tid)}
 function clipOf(cid){return S.doc.clips.find(c=>c.id===cid)}
 function mediaOf(mid){return S.doc.media[mid]||{path:'?',kind:'video',dur:0}}
@@ -395,7 +405,7 @@ async function doRender(){
 // ---- ruler, playhead, drag ----
 $('ruler').addEventListener('mousedown',e=>{scrub(e);document.onmousemove=scrub;document.onmouseup=()=>{document.onmousemove=null;document.onmouseup=null}});
 function scrub(e){const r=$('ruler').getBoundingClientRect();let t=Math.max(0,(e.clientX-r.left)/pps);
-  playhead=+t.toFixed(3);$('ph').style.left=(playhead*pps)+'px';$('ph').style.height=$('inner').scrollHeight+'px'}
+  playhead=+t.toFixed(3);$('ph').style.left=(playhead*pps)+'px';$('ph').style.height=$('inner').scrollHeight+'px';updatePreview()}
 $('scroll').addEventListener('scroll',()=>{const ph=$('ph');ph.style.height=$('inner').scrollHeight+'px'});
 
 let drag=null;
@@ -405,7 +415,7 @@ $('rows').addEventListener('mousedown',e=>{
     $('ph').style.left=(playhead*pps)+'px';}return}
   sel=el.dataset.cid;const c=clipOf(sel);if(!c)return;
   const edge=e.target.dataset.edge||null;
-  drag={cid:sel,mode:edge||'move',x0:e.clientX,start:c.start,in:c.in,out:c.out,el};
+  drag={cid:sel,mode:edge||'move',x0:e.clientX,start:c.start,in:c.in,out:c.out,el,alt:e.altKey,shift:e.shiftKey};
   el.classList.add('drag');drawInspectorOnly();e.preventDefault();
 });
 window.addEventListener('mousemove',e=>{
@@ -420,6 +430,22 @@ window.addEventListener('mouseup',async e=>{
   const dt=(e.clientX-d.x0)/pps;
   try{
     document.querySelectorAll('.lane').forEach(x=>x.classList.remove('drop'));
+    if(d.alt&&d.mode==='move'&&!d.shift){await op('slip',{cid:d.cid,delta:+dt.toFixed(3)});return}
+    if(d.alt&&d.mode==='move'&&d.shift){await op('slide',{cid:d.cid,delta:+dt.toFixed(3)});return}
+    if(d.alt&&(d.mode==='head'||d.mode==='tail')){
+      const c=clipOf(d.cid),tid=c.track;
+      const others=S.doc.clips.filter(o=>o.track===tid&&o.id!==c.id).sort((a,b)=>a.start-b.start);
+      const nb=d.mode==='head'
+        ?others.find(o=>Math.abs(o.start+clipLen(o)-c.start)<1e-3)
+        :others.find(o=>Math.abs(o.start-(c.start+clipLen(c)))<1e-3);
+      if(nb){
+        const left=d.mode==='head'?nb:c,right=d.mode==='head'?c:nb;
+        const edgeT=d.mode==='head'?c.start:d.start+clipLen(c);
+        let t=Math.max(0,edgeT+dt);
+        const sn=await api('/api/timeline/snap?t='+t+'&tol=0.12&skip='+c.id+','+nb.id);t=sn.t;
+        await op('roll',{left:left.id,right:right.id,t:+t.toFixed(3)});return;
+      }
+    }
     if(d.mode==='move'){
       let t=Math.max(0,d.start+dt);const s=await api('/api/timeline/snap?t='+t+'&tol=0.12&skip='+d.cid);t=s.t;
       const l=laneUnder(e);const tid=l?l.dataset.track:null;
@@ -437,6 +463,62 @@ window.addEventListener('mouseup',async e=>{
 });
 function drawInspectorOnly(){document.querySelectorAll('.clip').forEach(el=>el.classList.toggle('sel',el.dataset.cid===sel))}
 
+// ---- preview: the frame under the playhead, from the proxy when the box is ticked ----
+let pvKey='';
+async function updatePreview(force){
+  const v=$('pv');if(!v)return;
+  const vids=S.doc.tracks.filter(t=>t.kind==='video').map(t=>t.id);
+  const cand=S.doc.clips.filter(c=>vids.includes(c.track)&&playhead>=c.start-1e-6&&playhead<c.start+clipLen(c)-1e-6);
+  const c=cand.sort((a,b)=>vids.indexOf(b.track)-vids.indexOf(a.track))[0];
+  if(!c||mediaOf(c.media).kind!=='video'){v.style.display='none';$('pvInfo').textContent='';pvKey='';return}
+  const m=mediaOf(c.media);let path=m.path,used='original';
+  if($('useProxy').checked){
+    try{const r=await api('/api/timeline/proxy?path='+encodeURIComponent(m.path));if(r&&r.path){path=r.path;used='proxy'}}catch(e){}
+  }
+  const t=Math.max(0,c.in+(playhead-c.start)*c.speed);
+  const key=path+'|'+t.toFixed(3);
+  if(force||!v.src||!v.src.includes(encodeURIComponent(path))){
+    v.src='/file?path='+encodeURIComponent(path);v.style.display='block';pvKey='';
+    v.addEventListener('loadedmetadata',()=>{v.currentTime=t},{once:true});
+  }
+  if(pvKey!==key){pvKey=key;if(v.readyState>=1)v.currentTime=t}
+  v.style.display='block';
+  $('pvInfo').textContent=used+' · '+fmt(playhead);
+}
+
+// ---- copy / paste / link ----
+let cb=null;
+function doCopy(){
+  if(!sel)return;const c=clipOf(sel);if(!c)return;
+  const parts=(c.link?S.doc.clips.filter(o=>o.link===c.link):[c])
+    .map(o=>({track:o.track,media:o.media,off:+(o.start-c.start).toFixed(3),t_in:o.in,t_out:o.out,speed:o.speed,main:o.id===c.id}));
+  cb={parts:parts};toast((LANG==='ar'?'اتنسخ':'copied')+' · '+parts.length);
+}
+async function doPaste(){
+  if(!cb)return;const base=Math.max(0,+playhead.toFixed(3));
+  try{
+    const made=[];
+    for(const p of cb.parts){
+      const s=await op('add_clip',{track:p.track,media:p.media,start:Math.max(0,base+p.off),t_in:p.t_in,t_out:p.t_out,speed:p.speed,mode:'overwrite'});
+      made.push({id:(s.made&&s.made.id)||s.made,main:p.main});
+    }
+    const main=made.find(x=>x.main)||made[0];
+    if(made.length>1)await op('link',{cid:main.id,other:(made.find(x=>x!==main)||{}).id});
+    sel=main.id;drawInspectorOnly();
+  }catch(err){}
+}
+async function doLink(off){
+  if(!sel)return;const c=clipOf(sel);if(!c)return;
+  try{
+    if(off){await op('unlink',{cid:c.id});return}
+    const kindOf=id=>(S.doc.tracks.find(t=>t.id===id)||{}).kind;
+    const cand=S.doc.clips.filter(o=>o.id!==c.id&&Math.abs(o.start-c.start)<0.05&&
+      Math.abs(clipLen(o)-clipLen(c))<0.05&&kindOf(o.track)!==kindOf(c.track));
+    if(!cand.length){toast(LANG==='ar'?'مفيش كليب مقابل':'nothing to link');return}
+    await op('link',{cid:c.id,other:cand[0].id});
+  }catch(err){}
+}
+
 // ---- zoom ----
 function zoomBy(k){pps=Math.min(400,Math.max(8,pps*k));draw()}
 function fit(){const d=Math.max(S.duration,4);pps=Math.max(8,Math.min(400,($('scroll').clientWidth-60)/d));draw()}
@@ -445,6 +527,10 @@ function fit(){const d=Math.max(S.duration,4);pps=Math.max(8,Math.min(400,($('sc
 document.addEventListener('keydown',e=>{
   const tag=(e.target.tagName||'').toLowerCase();if(tag==='input'||tag==='select'||tag==='textarea')return;
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();act(e.shiftKey?'redo':'undo');return}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='c'){e.preventDefault();doCopy();return}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='v'){e.preventDefault();doPaste();return}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='x'){e.preventDefault();doCopy();doDelete(false);return}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='l'){e.preventDefault();doLink(e.shiftKey);return}
   if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();doDelete(false)}
   else if(e.key==='s'||e.key==='S'){e.preventDefault();doSplit()}
   else if(e.key===' '){e.preventDefault();doRender()}

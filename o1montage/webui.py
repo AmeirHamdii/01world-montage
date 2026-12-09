@@ -153,6 +153,15 @@ class H(BaseHTTPRequestHandler):
                                         "unsure": TR.unsure(words["words"], drop), "srt": TR.srt(words["words"], drop)})
             except Exception as e:
                 return self._send(400, {"error": f"{type(e).__name__}: {e}"})
+        if u.path == "/api/timeline/proxy":
+            try:
+                from . import proxy as P, timeline_ui as U
+                q = parse_qs(u.query)
+                src = U.safe_media(q["path"][0], WORK)
+                self._send(200, {"path": str(P.make(src))})
+            except Exception as exc:
+                self._send(400, {"error": str(exc)})
+            return
         if u.path in ("/api/timeline/thumb", "/api/timeline/wave"):
             try:
                 from . import timeline_media as M, timeline_ui as U
