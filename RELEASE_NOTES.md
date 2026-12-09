@@ -1,3 +1,19 @@
+# v0.33.0
+
+## English
+- M1 of the editor plan: the M0 timeline engine is connected to a real page. New `o1montage.timeline_ui` holds the open timeline, its undo history and its files, and the page may only ask for named engine operations. New page at `/timeline`, linked from the editor header: tracks, clips, ruler, playhead, markers, snapping, undo / redo, save with versions, autosave recovery, and a Render button that renders the open timeline with `timeline_render`.
+- The page is a separate page; the reel editor itself is unchanged and every default stays the same.
+- Checked by eye in a headless Chrome run: two clips, split to three, undo back to two, redo to three, ripple delete, undo the delete, a marker, and every clip drawn on the page (8 of 8). A real 3 s render (1080x1920, 24 fps) gave picture, a black gap and picture at the expected times, with sound.
+- Not verified yet: dragging clips with the mouse (the code path exists, the pointer maths was not tested by eye), long timelines, proxies in the preview.
+- Media the page may read: files inside the project folder or the home folder only; anything else is refused.
+
+## العربية
+- المرحلة M1 من خطة المحرر: محرك التايم لاين بقى موصول بصفحة حقيقية. وحدة جديدة `o1montage.timeline_ui` شايلة التايم لاين المفتوح وسجل التراجع وملفاته، والصفحة مالهاش غير عمليات المحرك بالاسم. صفحة جديدة على `/timeline` متوصلة من هيدر المحرر: مسارات وكليبات ومسطرة ومؤشر وعلامات وSnapping وتراجع/إعادة، وحفظ بنسخ، واسترجاع من الحفظ التلقائي، وزرار رندر بيرندر التايم لاين المفتوح بـ`timeline_render`.
+- الصفحة صفحة منفصلة؛ محرر الريل ما اتغيرش وكل الافتراضيات زي ما هي.
+- اتأكدت بعيني على Chrome headless: كليبين، قص لتلاتة، تراجع لاتنين، إعادة لتلاتة، حذف مع السحب، تراجع عن الحذف، علامة، وكل كليب اترسم على الصفحة (٨ من ٨). ورندر حقيقي ٣ ثواني (1080×1920، 24 إطار/ث) طلع صورة وفجوة سودا وصورة في الأوقات المتوقعة، ومعاه صوت.
+- لسه ما اتأكدش: سحب الكليبات بالماوس (الكود موجود بس حساب حركة الماوس ما اتجربش بالعين)، والتايم لاينات الطويلة، والـProxy في المعاينة.
+- الميديا اللي الصفحة تقراها: ملفات جوه فولدر المشروع أو فولدر المستخدم بس؛ أي حاجة تانية بترفض.
+
 # v0.32.1
 
 ## English

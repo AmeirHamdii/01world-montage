@@ -13,6 +13,55 @@ REEL_KEYS = ("style", "lang", "hook", "cta", "music", "preset", "broll", "transc
              "align", "hook_style", "echo", "hl_box", "cap_x", "cap_y", "cap_positions", "cap_motion", "cap_motion_dur", "cap_behind", "cap_guides",
              "cap_tilt", "cap_skew", "cap_persp", "cap_tilt_motion", "cap_tilts", "cap_preset", "cap_anim", "cap_anim_dur", "lut", "lut_strength", "music_db", "sfx", "bg_mode", "bg_color", "bg_color2", "bg_image", "bg_blur", "audio_add", "anime_look", "anime_morph", "anime_palette", "anime_night")
 STORY_KEYS = ("style", "voice", "preset", "outro", "cta", "quality", "seed")
+STUDIO = None
+
+
+def studio():
+    """The one open timeline for this editor server (M1). Made on first use, so starting the editor costs nothing extra."""
+    global STUDIO
+    if STUDIO is None:
+        from . import timeline_ui
+        STUDIO = timeline_ui.Studio(WORK)
+    return STUDIO
+
+
+def timeline_post(what, b):
+    s = studio()
+    if what == "op":
+        return s.op(b.get("op"), b.get("args") or {})
+    if what == "undo":
+        return s.undo()
+    if what == "redo":
+        return s.redo()
+    if what == "new":
+        return s.new(b.get("w", 1080), b.get("h", 1920), b.get("fps", 30))
+    if what == "save":
+        return s.save(b.get("name"))
+    if what == "open":
+        return s.open(b["name"])
+    if what == "recovery":
+        return s.take_recovery()
+    if what == "restore":
+        return s.restore(b["file"])
+    if what == "render":
+        return timeline_render_job()
+    raise ValueError(f"unknown timeline action {what!r}")
+
+
+def timeline_render_job():
+    """Render the open timeline in the background, the same way the reel editor renders."""
+    from . import timeline as T, timeline_render as R
+    doc = studio().sess.doc
+    out = WORK / "renders" / f"timeline-{int(time.time())}.mp4"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    dur = round(T.duration(doc), 2)
+
+    def fn(progress, **k):
+        progress("render", 0.05)
+        p = R.render(doc, out)
+        return {"output": str(p), "size": f"{p.stat().st_size / 1e6:.1f} MB", "duration": dur}
+
+    return mcp_server._job(fn, {}, wait=False)
 
 
 def _safe(p):
@@ -70,6 +119,28 @@ class H(BaseHTTPRequestHandler):
         u = urlparse(self.path)
         if u.path == "/":
             return self._send(200, HTML.encode("utf-8"), "text/html; charset=utf-8")
+        if u.path == "/timeline":
+            p = Path(__file__).parent / "timeline.html"
+            if not p.is_file():
+                return self._send(404, {"error": "timeline page missing"})
+            return self._send(200, p.read_text(encoding="utf-8").encode("utf-8"), "text/html; charset=utf-8")
+        if u.path == "/api/timeline":
+            try:
+                return self._send(200, studio().state())
+            except Exception as e:
+                return self._send(400, {"error": f"{type(e).__name__}: {e}"})
+        if u.path == "/api/timeline/snap":
+            try:
+                q = parse_qs(u.query)
+                skip = [s for s in q.get("skip", [""])[0].split(",") if s]
+                return self._send(200, {"t": studio().snap(float(q["t"][0]), float(q.get("tol", ["0.1"])[0]), skip)})
+            except Exception as e:
+                return self._send(400, {"error": f"{type(e).__name__}: {e}"})
+        if u.path == "/api/timeline/versions":
+            try:
+                return self._send(200, {"versions": studio().versions()})
+            except Exception as e:
+                return self._send(400, {"error": f"{type(e).__name__}: {e}"})
         if u.path == "/api/options":
             from . import captions
             return self._send(200, {**looks.describe(), "styles": list(getattr(captions, "STYLES", []) or ["hormozi", "mrbeast", "behind", "podcast", "cinematic", "motion3d", "numbers"])})
@@ -172,6 +243,8 @@ class H(BaseHTTPRequestHandler):
                 if u.path.endswith("save"):
                     return self._send(200, projects.save(b["name"], b.get("state") or {}, WORK))
                 return self._send(200, {"deleted": projects.delete(b["name"], WORK)})
+            if u.path.startswith("/api/timeline/"):
+                return self._send(200, timeline_post(u.path.rsplit("/", 1)[1], json.loads(raw or b"{}")))
             if u.path == "/api/render":
                 return self._send(200, start_job(json.loads(raw or b"{}")))
         except Exception as e:

@@ -16,11 +16,32 @@ R.render(s.doc, "out.mp4")
 - Edits: add_clip (insert / overwrite / place), split, delete (ripple), move, trim (normal / ripple), roll, slip, slide, set_speed, add_marker, snap.
 - Every edit is checked; an invalid one is rolled back. History keeps 200 steps.
 - Files live in `<work>/timelines/`: `NAME.o1t.json`, `NAME.autosave.o1t.json`, up to 10 `NAME.v<stamp>.o1t.json` versions. `recover()` returns the autosave only if it is newer than the saved file.
-- Not done yet: UI, proxies, effects, colour. See the plan.
+- Done in M1: the page (`/timeline`). Not done yet: proxies, effects, colour. See the plan.
 
 ## العربية
 `o1montage.timeline` مستند تايم لاين ببايثون عادي. اختياري: ولا أمر موجود بيستخدمه والافتراضي ما اتغيرش.
 - التعديلات: add_clip (insert / overwrite / place)، split، delete (ripple)، move، trim (عادي / ripple)، roll، slip، slide، set_speed، add_marker، snap.
 - كل تعديل بيتفحص، وغير الصالح بيتراجع. السجل بيحتفظ بـ200 خطوة.
 - الملفات في `<work>/timelines/`: `NAME.o1t.json` وملف الحفظ التلقائي وحتى 10 نسخ. `recover()` بترجّع الحفظ التلقائي بس لو أحدث من الملف المحفوظ.
-- لسه: الواجهة، Proxy، التأثيرات، اللون. شوف الخطة.
+- اتعمل في M1: الصفحة (`/timeline`). لسه: Proxy، التأثيرات، اللون. شوف الخطة.
+
+## M1: the page / الصفحة
+### English
+Start the editor (`01world-montage ui`) and open `/timeline`, or press **Timeline** in the editor header.
+
+- One timeline is open in the editor server at a time. Every edit the page can ask for is a named operation of `o1montage.timeline`, so an invalid edit is refused and the document is left as it was. The page cannot write the document directly.
+- Editing: click a clip to select it, click the ruler to move the playhead, drag a clip to move it, drag its edges to trim, split at the playhead (`S`), delete (`Del`), ripple delete, markers, speed, undo (`Ctrl+Z`) and redo (`Ctrl+Shift+Z`). Drops snap to clip edges, markers and zero.
+- Files: **Save** writes `<work>/timelines/NAME.o1t.json` and keeps the last 10 versions; edits autosave to a recovery copy, and opening a timeline with a newer autosave offers to open it. **Restore** brings back an older version.
+- **Render** renders the open timeline with `timeline_render` and plays the result in the inspector.
+- Media is read only from the project folder or the home folder.
+- Not built yet: dragging a clip to another track (the engine supports it; the page does not), dragging from the media bin onto the timeline, waveforms and thumbnails on clips, and the proxy preview.
+
+### العربية
+تشغّل المحرر (`01world-montage ui`) وتفتح `/timeline`، أو تدوس **Timeline** في هيدر المحرر.
+
+- تايم لاين واحد مفتوح في سيرفر المحرر في المرة. كل تعديل الصفحة تقدر تطلبه هو عملية من `o1montage.timeline` بالاسم، فأي تعديل غير صالح بيترفض والمستند بيفضل زي ما هو. الصفحة ما بتكتبش المستند مباشرة.
+- التعديل: دوس على كليب تختاره، دوس على المسطرة تحرك المؤشر، اسحب الكليب تحركه، اسحب طرفه تقصه، قص عند المؤشر (`S`)، حذف (`Del`)، حذف مع السحب، علامات، سرعة، تراجع (`Ctrl+Z`) وإعادة (`Ctrl+Shift+Z`). السحب بيتثبت على حدود الكليبات والعلامات والصفر.
+- الملفات: **حفظ** بيكتب `<work>/timelines/NAME.o1t.json` ويحتفظ بآخر ١٠ نسخ؛ التعديلات بتتحفظ تلقائي في نسخة استرجاع، وفتح تايم لاين عنده حفظ تلقائي أحدث بيعرض تفتحه. **رجّع** بيرجع نسخة قديمة.
+- **رندر** بيرندر التايم لاين المفتوح بـ`timeline_render` ويشغّل الناتج في الخصائص.
+- الميديا بتتقرا من فولدر المشروع أو فولدر المستخدم بس.
+- لسه ما اتبناش: سحب كليب لمسار تاني (المحرك بيدعمه والصفحة لأ)، والسحب من مكتبة الميديا على التايم لاين، والموجات والصور المصغرة على الكليبات، ومعاينة الـProxy.
