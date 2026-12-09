@@ -25,7 +25,7 @@ KINDS = {".mp4": "video", ".mov": "video", ".mkv": "video", ".webm": "video", ".
 
 # Edits the page may ask for. Anything else is refused, so a typo in the page cannot reach the engine.
 OPS = ("add_media", "add_track", "set_track", "add_clip", "split", "delete", "move", "set_speed",
-       "trim", "roll", "slip", "slide", "add_marker", "link", "unlink", "set_clip_audio")
+       "trim", "roll", "slip", "slide", "add_marker", "link", "unlink", "set_clip_audio", "set_clip_fx")
 
 
 def work_root(work=None) -> Path:
@@ -132,7 +132,7 @@ class Studio:
         return T.add_track(doc, a.get("kind") or "video")
 
     def _set_track(self, doc, a):
-        kw = {k: a[k] for k in ("locked", "muted", "name") if k in a}
+        kw = {k: a[k] for k in ("locked", "muted", "name", "gain") if k in a}
         if not kw:
             raise T.TimelineError("nothing to change")
         return T.set_track(doc, a["tid"], **kw)
@@ -169,6 +169,9 @@ class Studio:
 
     def _set_clip_audio(self, doc, a):
         return T.set_clip_audio(doc, a["cid"], a.get("gain"), a.get("fade_in"), a.get("fade_out"))
+
+    def _set_clip_fx(self, doc, a):
+        return T.set_clip_fx(doc, a["cid"], a.get("eq"), a.get("denoise"))
 
     def _link(self, doc, a):
         return T.link(doc, a["cid"], a["other"])

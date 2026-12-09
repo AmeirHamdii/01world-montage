@@ -99,6 +99,10 @@ padding:7px 16px;border-radius:99px;font-weight:700;opacity:0;transition:.25s;po
 #prev{padding:8px;border:1px solid var(--line);border-radius:9px;margin-bottom:10px}
 #prev video{width:100%;max-height:220px;border-radius:7px;background:#000;display:none;object-fit:contain}
 #prev .pvh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:11.5px}
+#mixer{padding:8px;border:1px solid var(--line);border-radius:9px;margin-bottom:10px}
+#mixRows .mx{display:grid;grid-template-columns:26px 1fr auto auto;gap:6px;align-items:center;margin:3px 0;font-size:11px}
+#mixRows input[type=range]{width:100%;height:14px;accent-color:var(--coral)}
+#mixRows .mx span{color:var(--mut);min-width:44px;text-align:left}
 #pvInfo{font-size:11px;color:var(--mut);margin-top:4px}
 #trwrap{display:none;padding:8px;border-bottom:1px solid var(--line);max-height:190px;overflow:auto;direction:ltr}
 #trwrap.on{display:block}
@@ -184,6 +188,13 @@ video{width:100%;border-radius:8px;margin-top:8px;background:#000}
         <video id="pv" muted playsinline preload="auto"></video>
         <div id="pvInfo" dir="ltr"></div>
       </div>
+      <div id="mixer">
+        <div class="pvh"><b id="lMix">المكسر</b></div>
+        <div id="mixRows"></div>
+        <div class="row" style="margin-top:6px"><button class="btn" id="abBtn" style="flex:1" onclick="abListen()">قبل / بعد</button></div>
+        <audio id="abAudio" style="width:100%;margin-top:4px;display:none" controls></audio>
+        <div id="abInfo" style="font-size:11px;color:var(--mut);margin-top:3px"></div>
+      </div>
       <div id="clipProps">
         <div class="row"><label id="lStart">البداية</label><input id="pStart" type="number" step="0.05" min="0" dir="ltr"></div>
         <div class="row"><label id="lIn">من</label><input id="pIn" type="number" step="0.05" min="0" dir="ltr"></div>
@@ -243,7 +254,7 @@ async function api(path,body){
   if(!r.ok||j.error){const m=j.error||('HTTP '+r.status);status(tr('err')+': '+m,'err');throw new Error(m)}
   return j;
 }
-function setState(s){S=s;if(sel&&!s.doc.clips.some(c=>c.id===sel))sel=null;draw();updatePreview();}
+function setState(s){S=s;if(sel&&!s.doc.clips.some(c=>c.id===sel))sel=null;draw();updatePreview();drawMixer();}
 function trackOf(tid){return S.doc.tracks.find(t=>t.id===tid)}
 function clipOf(cid){return S.doc.clips.find(c=>c.id===cid)}
 function mediaOf(mid){return S.doc.media[mid]||{path:'?',kind:'video',dur:0}}
@@ -505,6 +516,34 @@ async function updatePreview(force){
   v.style.display='block';
   $('pvInfo').textContent=used+' · '+fmt(playhead);
 }
+
+// ---- before / after: hear the same few seconds raw and processed ----
+async function abListen(){
+  if(!sel)return;
+  const b=$('abBtn');b.disabled=true;$('abInfo').textContent='…';
+  try{
+    const r=await api('/api/timeline/ab',{cid:sel,seconds:6});
+    const a=$('abAudio');a.style.display='block';
+    $('abInfo').textContent=(LANG==='ar'?'قبل':'before');
+    a.src='/file?path='+encodeURIComponent(r.before);
+    a.onended=()=>{a.onended=null;$('abInfo').textContent=(LANG==='ar'?'بعد':'after');
+      a.src='/file?path='+encodeURIComponent(r.after);a.play()};
+    a.play();
+  }catch(e){}
+  b.disabled=false;
+}
+
+// ---- mixer: one fader and a mute per track ----
+function drawMixer(){
+  if(!S||!S.doc)return;
+  $('mixRows').innerHTML=S.doc.tracks.map(t=>`<div class="mx"><b>${t.name}</b>
+    <input type="range" min="-60" max="12" step="0.5" value="${t.gain||0}"
+      oninput="document.getElementById('g_${t.id}').textContent=(+this.value).toFixed(1)+' dB'"
+      onchange="setTrackGain('${t.id}',+this.value)">
+    <span id="g_${t.id}" dir="ltr">${(t.gain||0).toFixed(1)} dB</span>
+    <button class="btn" style="padding:1px 6px" onclick="toggleTrack('${t.id}','muted')">${t.muted?'off':'M'}</button></div>`).join('');
+}
+async function setTrackGain(tid,g){try{await op('set_track',{tid:tid,gain:g})}catch(e){}}
 
 // ---- copy / paste / link ----
 let cb=null;

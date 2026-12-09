@@ -133,6 +133,9 @@ def check(doc) -> list:
             bad.append(f"{c['id']} has a negative fade")
         elif fi + fo > clip_len(c) + 1e-4:
             bad.append(f"{c['id']} fades are longer than the clip")
+        for band, v in (c.get("eq") or {}).items():
+            if band not in EQ_BANDS or not (-24.0 - EPS <= float(v) <= 24.0 + EPS):
+                bad.append(f"{c['id']} bad EQ {band}")
         m = doc["media"].get(c["media"])
         if m is None:
             bad.append(f"{c['id']} media missing")
@@ -193,7 +196,8 @@ def add_clip(doc, track, media, start, t_in=0.0, t_out=None, speed=1.0, mode="ov
     if t_out - t_in <= EPS or t_in < 0 or (m["dur"] and t_out > m["dur"] + 1e-3) or start < 0:
         raise TimelineError("bad clip range")
     c = {"id": _id(doc, "c"), "track": track, "media": media, "start": float(start), "in": float(t_in),
-         "out": float(t_out), "speed": float(speed), "link": None, "gain": 0.0, "fade_in": 0.0, "fade_out": 0.0}
+         "out": float(t_out), "speed": float(speed), "link": None, "gain": 0.0, "fade_in": 0.0, "fade_out": 0.0,
+         "eq": {"low": 0.0, "mid": 0.0, "high": 0.0}, "denoise": False}
     a, b = c["start"], clip_end(c)
     if mode == "insert":
         for o in on_track(doc, track):
@@ -441,6 +445,28 @@ def set_clip_audio(doc, cid, gain=None, fade_in=None, fade_out=None):
     if fi + fo > clip_len(c) + 1e-6:
         raise TimelineError("the fades are longer than the clip")
     c["gain"], c["fade_in"], c["fade_out"] = g, fi, fo
+
+
+EQ_BANDS = ("low", "mid", "high")
+
+
+def set_clip_fx(doc, cid, eq=None, denoise=None):
+    """Three-band tone control (dB, 0 = untouched) and the noise reducer, per clip."""
+    c = _clip(doc, cid)
+    _unlocked(doc, c["track"])
+    if eq is not None:
+        cur = dict(c.get("eq") or {})
+        for k, v in dict(eq).items():
+            if k not in EQ_BANDS:
+                raise TimelineError(f"no band called {k!r}")
+            v = float(v)
+            if not (-24.0 <= v <= 24.0):
+                raise TimelineError("an EQ band must be between -24 and 24 dB")
+            cur[k] = v
+        c["eq"] = {b: float(cur.get(b, 0.0)) for b in EQ_BANDS}
+    if denoise is not None:
+        c["denoise"] = bool(denoise)
+    return c["id"]
 
 
 def add_marker(doc, t, label="", color="coral") -> str:

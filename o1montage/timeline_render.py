@@ -19,6 +19,20 @@ def _atempo(sp):
     return ",".join(parts)
 
 
+def _eq_chain(c) -> str:
+    """Three bands: low shelf at 120 Hz, a mid bell at 1 kHz, a high shelf at 6 kHz. Flat bands are skipped."""
+    eq = c.get("eq") or {}
+    out = []
+    low, mid, high = float(eq.get("low", 0) or 0), float(eq.get("mid", 0) or 0), float(eq.get("high", 0) or 0)
+    if abs(low) > 1e-9:
+        out.append(f"bass=g={low:.2f}:f=120")
+    if abs(mid) > 1e-9:
+        out.append(f"equalizer=f=1000:t=q:w=1:g={mid:.2f}")
+    if abs(high) > 1e-9:
+        out.append(f"treble=g={high:.2f}:f=6000")
+    return "".join(f"{f}," for f in out)
+
+
 def build(doc: dict, out, crf=20) -> list:
     bad = T.check(doc)
     if bad:
@@ -54,6 +68,8 @@ def build(doc: dict, out, crf=20) -> list:
             af.append(f"[{i}:a]atrim=start={c['in']:.6f}:end={c['out']:.6f},asetpts=PTS-STARTPTS,{_atempo(c['speed'])},"
                       f"aformat=sample_rates=48000:channel_layouts=stereo,"
                       + (f"volume={lvl:.2f}dB," if abs(lvl) > 1e-9 else "")
+                      + _eq_chain(c)
+                      + ("afftdn=nr=12:nf=-30," if c.get("denoise") else "")
                       + (f"afade=t=in:st=0:d={fi:.6f}," if fi > 1e-9 else "")
                       + (f"afade=t=out:st={max(0.0, ln - fo):.6f}:d={fo:.6f}," if fo > 1e-9 else "")
                       + f"adelay={ms}|{ms}[a{i}]")
@@ -109,3 +125,26 @@ def render_measured(doc: dict, out) -> dict:
     """Render and report the integrated loudness of the result, so a mix can be checked against -14 LUFS."""
     out = render(doc, out)
     return {"output": str(out), "lufs": lufs(out)}
+
+
+def clip_ab(doc: dict, cid, out_dir, seconds=6.0) -> dict:
+    """Two short listens of one clip: the raw sound, and the same range with its level, fades, EQ and denoise."""
+    c = T.clip_of(doc, cid)
+    m = doc["media"][c["media"]]
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    span = min(T.clip_len(c), float(seconds))
+    length = max(0.2, span * float(c.get("speed", 1.0)))
+
+    def one(with_fx, tag):
+        d = T.new(160, 120, 10)
+        mid = T.add_media(d, m["path"], "audio" if m["kind"] == "image" else m["kind"], m["dur"])
+        new = T.add_clip(d, "A1", mid, 0.0, c["in"], c["in"] + length, speed=c.get("speed", 1.0))
+        if with_fx:
+            fi = min(float(c.get("fade_in", 0) or 0), span / 2)
+            fo = min(float(c.get("fade_out", 0) or 0), span / 2)
+            T.set_clip_audio(d, new, gain=c.get("gain", 0.0), fade_in=fi, fade_out=fo)
+            T.set_clip_fx(d, new, eq=c.get("eq"), denoise=c.get("denoise"))
+        return str(render(d, out_dir / f"{tag}.mp4"))
+
+    return {"before": one(False, "before"), "after": one(True, "after"), "seconds": round(span, 3)}

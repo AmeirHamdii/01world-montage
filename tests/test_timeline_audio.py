@@ -66,3 +66,70 @@ def test_a_track_level_moves_the_mix(tmp_path):
     a = R.render_measured(flat, tmp_path / "tflat.mp4")
     b = R.render_measured(lower, tmp_path / "tlower.mp4")
     assert a["lufs"] - b["lufs"] > 7.0
+
+
+# ---- tone control (EQ) and the noise reducer ----
+
+def _tone(tmp_path, freq=100, noise=False):
+    name = f"tone{freq}{'-noise' if noise else ''}.wav"
+    media = tmp_path / name
+    if not media.is_file():
+        import subprocess
+        from o1montage.common import ffmpeg
+        src = f"sine=frequency={freq}:sample_rate=48000:duration=2"
+        if noise:
+            src += f"[s];anoisesrc=d=2:c=pink:a=0.05[n];[s][n]amix=inputs=2:normalize=0"
+            subprocess.run([ffmpeg(), "-y", "-hide_banner", "-loglevel", "error", "-f", "lavfi",
+                            "-i", src, str(media)], check=True)
+        else:
+            subprocess.run([ffmpeg(), "-y", "-hide_banner", "-loglevel", "error", "-f", "lavfi",
+                            "-i", src, str(media)], check=True)
+    doc = T.new(320, 240, 24)
+    mid = T.add_media(doc, str(media), "audio", 2.0)
+    cid = T.add_clip(doc, "A1", mid, 0.0, 0.0, 2.0)
+    return doc, cid
+
+
+def test_eq_is_set_and_validated(tmp_path):
+    doc, cid = _tone(tmp_path)
+    T.set_clip_fx(doc, cid, eq={"low": 6, "mid": -3})
+    c = T.clip_of(doc, cid)
+    assert c["eq"] == {"low": 6.0, "mid": -3.0, "high": 0.0}
+    assert T.check(doc) == []
+    with pytest.raises(T.TimelineError):
+        T.set_clip_fx(doc, cid, eq={"sub": 4})
+    with pytest.raises(T.TimelineError):
+        T.set_clip_fx(doc, cid, eq={"high": 40})
+
+
+def test_a_low_shelf_boost_lifts_a_low_tone_and_barely_touches_a_mid_tone(tmp_path):
+    low_doc, low_cid = _tone(tmp_path, 100)
+    flat_low = R.render_measured(low_doc, tmp_path / "f100.mp4")
+    T.set_clip_fx(low_doc, low_cid, eq={"low": 12})
+    boosted_low = R.render_measured(low_doc, tmp_path / "b100.mp4")
+    mid_doc, mid_cid = _tone(tmp_path, 440)
+    flat_mid = R.render_measured(mid_doc, tmp_path / "f440.mp4")
+    T.set_clip_fx(mid_doc, mid_cid, eq={"low": 12})
+    boosted_mid = R.render_measured(mid_doc, tmp_path / "b440.mp4")
+    assert boosted_low["lufs"] - flat_low["lufs"] > 6.0
+    assert boosted_mid["lufs"] - flat_mid["lufs"] < 3.0
+
+
+def test_the_noise_reducer_renders_and_keeps_the_level_close(tmp_path):
+    doc, cid = _tone(tmp_path, 440, noise=True)
+    plain = R.render_measured(doc, tmp_path / "plain.mp4")
+    T.set_clip_fx(doc, cid, denoise=True)
+    assert T.clip_of(doc, cid)["denoise"] is True
+    cleaned = R.render_measured(doc, tmp_path / "clean.mp4")
+    assert cleaned["lufs"] > float("-inf")
+    assert abs(cleaned["lufs"] - plain["lufs"]) < 6.0
+
+
+def test_before_and_after_are_two_listens_of_the_same_range(tmp_path):
+    doc, cid = _tone(tmp_path, 440)
+    T.set_clip_audio(doc, cid, gain=-12, fade_in=0.2)
+    out = R.clip_ab(doc, cid, tmp_path / "ab", seconds=1.5)
+    from pathlib import Path
+    before, after = Path(out["before"]), Path(out["after"])
+    assert before.is_file() and after.is_file()
+    assert R.lufs(before) - R.lufs(after) > 6.0        # the processed take is the quieter one

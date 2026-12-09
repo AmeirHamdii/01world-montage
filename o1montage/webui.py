@@ -285,6 +285,11 @@ class H(BaseHTTPRequestHandler):
                 if u.path.endswith("save"):
                     return self._send(200, projects.save(b["name"], b.get("state") or {}, WORK))
                 return self._send(200, {"deleted": projects.delete(b["name"], WORK)})
+            if u.path == "/api/timeline/ab":
+                from . import timeline_render as R
+                b = json.loads(raw or b"{}")
+                out = WORK / "ab" / f"{int(time.time() * 1000)}"
+                return self._send(200, R.clip_ab(studio().sess.doc, b["cid"], out, float(b.get("seconds", 6))))
             if u.path == "/api/transcript/apply":
                 b = json.loads(raw or b"{}")
                 return self._send(200, studio().load_transcript(b["words"], b["media"], b.get("drop") or [],

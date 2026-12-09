@@ -1,3 +1,23 @@
+# v0.38.0
+
+## English
+- Tone control per clip: low shelf (120 Hz), a mid bell (1 kHz) and a high shelf (6 kHz), each -24 to +24 dB, plus a noise reducer switch. Flat bands cost nothing: the filter is skipped when the band is at zero.
+- A mixer strip on the page: one fader and a mute button per track, and the fader writes the track level the render uses.
+- Before/after listen: one button renders the same few seconds of the selected clip twice, raw and processed, and plays them one after the other, so the EQ and the noise reducer are judged by ear instead of by numbers.
+- `scripts/check_audio_mixer.py`: 3 of 3 with real input (inspector fader writes the clip, the mixer fader writes the track, before/after renders and plays).
+- Measured: a 12 dB low-shelf boost lifts a 100 Hz tone by more than 6 LUFS and moves a 440 Hz tone by less than 3, so the bands do what they say.
+- Not built yet from M3: ducking (music under voice), and the plan's -15 to -13 LUFS delivery check as a hard gate.
+- Not verified yet: several audio tracks with EQ at once, and how the noise reducer behaves on real room noise (the test signal is synthetic pink noise).
+
+## العربية
+- تحكم في النغمة لكل كليب: بيس منخفض (120 Hz)، ووسط (1 kHz)، وتريبل (6 kHz)، كل واحد من -24 لـ+24 dB، ومعاه سويتش إزالة ضوضاء. الباند على صفر مش بيتفلتر أصلاً.
+- شريط مكسر في الصفحة: فيدر وزرار كتم لكل مسار، والفيدر بيكتب مستوى المسار اللي الرندر بيستخدمه.
+- قبل/بعد: زرار واحد بيرندر نفس الثواني من الكليب المختار مرتين، خام ومتظبط، وبيشغلهم ورا بعض، فالتقييم بالسمع مش بالأرقام.
+- `scripts/check_audio_mixer.py`: ٣ من ٣ بمدخلات حقيقية (فيدر الخصائص بيكتب على الكليب، فيدر المكسر بيكتب على المسار، وقبل/بعد بيرندر وبيشغّل).
+- مقاس: رفع البيس 12 dB بيرفع نغمة 100 Hz أكتر من 6 LUFS، وبتحرك نغمة 440 Hz أقل من 3، يعني الباندات بتعمل اللي بتقوله.
+- لسه ما اتبناش من M3: ducking (المزيكا تحت الكلام)، وفحص التسليم -15 لـ-13 LUFS كبوابة إلزامية.
+- لسه ما اتأكدش: مسارات صوت كتير بـEQ مع بعض، وسلوك مزيل الضوضاء على ضوضاء غرفة حقيقية (الإشارة في التست صناعية).
+
 # v0.37.0
 
 ## English
