@@ -98,6 +98,18 @@ def main():
                   clip["gain"] == -12 and abs(clip["fade_in"] - 0.4) < 1e-6 and abs(clip["fade_out"] - 0.4) < 1e-6,
                   f"gain={clip['gain']}, fades={clip['fade_in']}/{clip['fade_out']}")
 
+            # tone control and the noise reducer through the same inspector
+            page.fill("#pEqL", "8")
+            page.fill("#pEqM", "-4")
+            page.check("#pDn")
+            page.click("#applyBtn")
+            page.wait_for_timeout(800)
+            doc = get(base + "/api/timeline")["doc"]
+            clip = [c for c in doc["clips"] if c["id"] == v][0]
+            check("the inspector sets the three EQ bands and the noise reducer",
+                  clip["eq"] == {"low": 8.0, "mid": -4.0, "high": 0.0} and clip["denoise"] is True,
+                  f"eq={clip['eq']}, denoise={clip['denoise']}")
+
             # the track fader in the mixer, driven with the keyboard
             fader = page.locator("#mixRows .mx").nth(1).locator("input[type=range]")
             fader.focus()
