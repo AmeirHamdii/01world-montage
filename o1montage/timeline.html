@@ -96,6 +96,15 @@ padding:7px 16px;border-radius:99px;font-weight:700;opacity:0;transition:.25s;po
 #toast.on{opacity:1}
 #rec{display:none;padding:8px;border:1px solid var(--coral);border-radius:8px;margin-bottom:8px;font-size:11.5px}
 #rec.on{display:block}
+#trwrap{display:none;padding:8px;border-bottom:1px solid var(--line);max-height:190px;overflow:auto;direction:ltr}
+#trwrap.on{display:block}
+#twords-list{margin:4px 0;line-height:1.9;direction:inherit}
+#trwrap[dir=rtl] #twords-list{direction:rtl;text-align:right}
+.w{display:inline-block;margin:1px 2px;padding:2px 7px;border-radius:6px;border:1px solid var(--line);
+cursor:pointer;font-size:12.5px;user-select:none}
+.w:hover{border-color:var(--line2)}
+.w.low{border-color:var(--coral);color:var(--coral)}
+.w.del{opacity:.35;text-decoration:line-through;border-color:transparent}
 video{width:100%;border-radius:8px;margin-top:8px;background:#000}
 </style></head><body>
 <header>
@@ -128,6 +137,7 @@ video{width:100%;border-radius:8px;margin-top:8px;background:#000}
       <button class="ib" id="bRip" onclick="doDelete(true)" title="حذف مع السحب"><svg viewBox="0 0 24 24"><path d="M4 7h9M9 7V4h4v3M4 7l1 13h7M15 10l5 5-5 5"/></svg></button>
       <span class="vsep"></span>
       <button class="ib" id="bMk" onclick="doMarker()" title="علامة عند المؤشر"><svg viewBox="0 0 24 24"><path d="M6 3v18l6-4 6 4V3z"/></svg></button>
+      <button class="ib" id="bTr" onclick="trTogglePanel()" title="النص / Transcript"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 11h10M4 16h13M4 21h7"/></svg></button>
       <button class="ib" id="bSpeed" onclick="doSpeed()" title="السرعة ×2 / ÷2"><svg viewBox="0 0 24 24"><path d="M5 5l7 7-7 7M12 5l7 7-7 7"/></svg></button>
       <span class="vsep"></span>
       <button class="ib" id="bZo" onclick="zoomBy(1.4)" title="تكبير"><svg viewBox="0 0 24 24"><path d="M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l5 5M8 11h6M11 8v6"/></svg></button>
@@ -141,6 +151,18 @@ video{width:100%;border-radius:8px;margin-top:8px;background:#000}
       <div id="recTxt">فيه نسخة استرجاع أحدث من الملف المحفوظ.</div>
       <div class="row" style="margin-top:6px"><button class="btn pri" id="recOpen" onclick="takeRecovery()">افتح نسخة الاسترجاع</button>
       <button class="btn" id="recHide" onclick="hideRec()">تجاهل</button></div>
+    </div>
+    <div id="trwrap">
+      <div class="row"><input id="twords" placeholder="ملف الكلمات (review.words.json)" dir="ltr">
+        <input id="tmedia" placeholder="ملف الفيديو" dir="ltr">
+        <button class="btn" onclick="trLoad()">تحميل</button>
+        <button class="btn" onclick="trTogglePanel()">×</button></div>
+      <div id="twords-list"></div>
+      <div class="row"><input id="tfind" placeholder="دوّر على كلمة"><input id="trepl" placeholder="بدّلها بـ">
+        <button class="btn" onclick="trReplace()">استبدال</button>
+        <label style="display:flex;gap:5px;align-items:center;font-size:11px;white-space:nowrap"><input type="checkbox" id="tok" style="width:auto"> أكّدت المراجعة</label>
+        <button class="btn pri" onclick="trApply()">طبّق على التايم لاين</button></div>
+      <div id="tstat" style="font-size:11px;color:var(--mut)"></div>
     </div>
     <div id="scroll"><div id="inner"><div id="ruler"></div><div id="rows"></div><div id="ph"><b></b></div></div></div>
   </section>
@@ -427,6 +449,46 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='s'||e.key==='S'){e.preventDefault();doSplit()}
   else if(e.key===' '){e.preventDefault();doRender()}
 });
+
+// ---- transcript (edit from the words) ----
+let TRW=null,TRDROP=new Set(),TRRTL=true;
+function trTogglePanel(){const w=$('trwrap');w.classList.toggle('on');
+  if(w.classList.contains('on')&&!TRW){
+    const c=S.doc.clips.slice().sort((a,b)=>a.start-b.start)[0];
+    if(c){const m=mediaOf(c.media);$('tmedia').value=m.path;
+      $('twords').value=m.path.replace(/\.[^.]+$/,'')+'.review.words.json'}
+  }}
+async function trLoad(){
+  const words=$('twords').value.trim();if(!words)return;
+  try{const r=await api('/api/transcript?words='+encodeURIComponent(words));
+    TRW=r.words;TRRTL=r.rtl;TRDROP=new Set();trDraw();
+    $('tstat').textContent=(TRRTL?'عربي':'EN')+' · '+TRW.length+' '+(TRRTL?'كلمة':'words')+' · '+r.spans.length+' '+(TRRTL?'قطع':'spans');
+  }catch(e){}}
+function trDraw(){
+  if(!TRW){$('twords-list').innerHTML='';return}
+  $('twords-list').innerHTML=TRW.map(w=>{const low=w.conf!=null&&w.conf<0.55;
+    return `<span class="w${low?' low':''}${TRDROP.has(w.i)?' del':''}" data-i="${w.i}" title="${w.start.toFixed(2)}–${w.end.toFixed(2)}${w.conf!=null?' · '+w.conf.toFixed(2):''}">${esc(w.w)}</span>`}).join('');
+  $('twords-list').querySelectorAll('.w').forEach(el=>el.onclick=()=>{const i=+el.dataset.i;
+    TRDROP.has(i)?TRDROP.delete(i):TRDROP.add(i);trDraw()});
+  const low=TRW.filter(w=>w.conf!=null&&w.conf<0.55&&!TRDROP.has(w.i)).length;
+  if(low)$('tstat').textContent=(TRRTL?'كلمات مش متأكد منها: ':'Unsure words: ')+low;
+}
+function trReplace(){
+  if(!TRW)return;const a=$('tfind').value,b=$('trepl').value;if(!a)return;
+  let n=0;TRW.forEach(w=>{if(w.w===a){w.w=b||w.w;n++}});trDraw();
+  $('tstat').textContent=(TRRTL?'اتبدلت ':'replaced ')+n;
+}
+async function trApply(){
+  if(!TRW)return;
+  const media=$('tmedia').value.trim();if(!media){status(tr('err')+': media','err');return}
+  try{
+    const s=await api('/api/transcript/apply',{words:$('twords').value.trim(),media:media,
+      drop:[...TRDROP],reviewed:$('tok').checked,settings:S.doc.settings});
+    setState(s);if(typeof fit==='function')fit();
+    $('tstat').textContent=(TRRTL?'التايم لاين اتغير: ':'Timeline: ')+s.doc.clips.length+' clips'+(s.srt?' · '+s.srt:'');
+    if(!$('tok').checked&&s.needs_review&&s.needs_review.length)
+      $('tstat').textContent+=(TRRTL?' · لسه محتاج مراجعة':' · needs review');
+  }catch(e){}}
 
 // ---- language ----
 function applyLang(){

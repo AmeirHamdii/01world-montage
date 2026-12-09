@@ -141,6 +141,18 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, {"versions": studio().versions()})
             except Exception as e:
                 return self._send(400, {"error": f"{type(e).__name__}: {e}"})
+        if u.path == "/api/transcript":
+            try:
+                from . import transcript as TR
+                from . import timeline_ui as U
+                q = parse_qs(u.query)
+                words = TR.load(U.safe_media(q["words"][0], WORK))
+                drop = [int(x) for x in (q.get("drop", [""])[0].split(",")) if x.strip()]
+                return self._send(200, {"words": words["words"], "rtl": words["rtl"],
+                                        "text": TR.text(words["words"], drop), "spans": TR.spans(words["words"], drop),
+                                        "unsure": TR.unsure(words["words"], drop), "srt": TR.srt(words["words"], drop)})
+            except Exception as e:
+                return self._send(400, {"error": f"{type(e).__name__}: {e}"})
         if u.path in ("/api/timeline/thumb", "/api/timeline/wave"):
             try:
                 from . import timeline_media as M, timeline_ui as U
@@ -262,6 +274,10 @@ class H(BaseHTTPRequestHandler):
                 if u.path.endswith("save"):
                     return self._send(200, projects.save(b["name"], b.get("state") or {}, WORK))
                 return self._send(200, {"deleted": projects.delete(b["name"], WORK)})
+            if u.path == "/api/transcript/apply":
+                b = json.loads(raw or b"{}")
+                return self._send(200, studio().load_transcript(b["words"], b["media"], b.get("drop") or [],
+                                                               bool(b.get("reviewed")), b.get("settings") or {}))
             if u.path.startswith("/api/timeline/"):
                 return self._send(200, timeline_post(u.path.rsplit("/", 1)[1], json.loads(raw or b"{}")))
             if u.path == "/api/render":

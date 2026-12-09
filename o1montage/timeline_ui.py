@@ -170,6 +170,36 @@ class Studio:
     def _add_marker(self, doc, a):
         return T.add_marker(doc, _f(a["t"]), a.get("label") or "", a.get("color") or "coral")
 
+    # ---- edit from the transcript (M2) ----
+
+    def _replace(self, doc, new):
+        doc.clear()
+        doc.update(new)
+        return None
+
+    def load_transcript(self, words_path, media_path, drop=(), reviewed=False, settings=None) -> dict:
+        """Rebuild the timeline from a words file: the kept words become the picture, in order."""
+        from . import transcript as TR
+        from .common import media_duration
+        t = TR.load(safe_media(words_path, self.work))
+        media = safe_media(media_path, self.work)
+        try:
+            dur = float(media_duration(media))
+        except Exception:
+            dur = 0.0
+        st = settings or {}
+        doc = TR.document(t["words"], media, drop, int(st.get("w", 1080)), int(st.get("h", 1920)),
+                          float(st.get("fps", 30)), dur)
+        with self.lock:
+            self.sess.do(self._replace, doc, label="transcript")
+            self._maybe_autosave()
+            srt_path = str(TR.write_reviewed_srt(t["words"], media, drop)) if reviewed else None
+            out = self.state()
+            out.update({"words": t["words"], "rtl": t["rtl"], "text": TR.text(t["words"], drop),
+                        "spans": TR.spans(t["words"], drop), "srt": srt_path,
+                        "needs_review": [] if reviewed else TR.unsure(t["words"], drop)})
+            return out
+
     # ---- history ----
 
     def undo(self) -> dict:

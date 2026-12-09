@@ -1,3 +1,23 @@
+# v0.34.0
+
+## English
+- Edit from the words (M2). A transcript panel on `/timeline` lists the words of a clip with their time; clicking a word removes it from the cut, clicking again puts it back. Words the recogniser was unsure about are marked, so they get read before they reach the screen.
+- "Apply to timeline" rebuilds the open document from the words that are left: the kept stretches become clips on V1 with their audio linked on A1, and the removed words take their time with them. A tick box has to be on for the text to count as reviewed.
+- Find/replace over the words, before anything is cut.
+- A reviewed subtitle file is written next to the media (`clip.reviewed.srt`) only when the review box is ticked; nothing is exported from an unreviewed transcript.
+- The transcript logic is its own module (`o1montage/transcript.py`) and works on plain words JSON (`w`/`word`, `start`, `end`, `conf`/`confidence`), so any recogniser's output can feed it.
+- New `scripts/check_transcript_page.py`: 6 of 6 pass with real clicks in Chrome, and the timeline's duration is checked against the words that were kept (2.12 s against 2.62 s before the cut).
+- Not verified yet: a long transcript (hundreds of words) on a small screen, and words files with gaps longer than the join threshold.
+
+## العربية
+- مونتاج من النص (M2). لوحة نص على `/timeline` بتعرض كلمات الكليب ووقتها؛ الضغط على كلمة بيشيلها من القص، والضغط تاني بيرجّعها. الكلمات اللي المفرّغ مش متأكد منها متعلّمة، عشان تتقرا قبل ما توصل للشاشة.
+- "طبّق على التايم لاين" بيبني المستند المفتوح من الكلمات اللي فضلت: المدى اللي فضل بيبقى كليبات على V1 وصوته مربوط على A1، والكلمات المشالة بتاخد وقتها معاها. لازم تعلّم على "أكّدت المراجعة" عشان النص يتحسب مراجَع.
+- دوّر وبدّل على الكلمات، قبل أي قص.
+- ملف ترجمة مراجَع بيتكتب جنب الميديا (`clip.reviewed.srt`) بس لما المراجعة تتعلّم؛ مفيش تصدير من نص غير مراجَع.
+- منطق النص في موديول لوحده (`o1montage/transcript.py`) وبيشتغل على JSON كلمات عادي (`w`/`word`, `start`, `end`, `conf`/`confidence`)، فأي مفرّغ يقدر يغذّيه.
+- سكربت جديد `scripts/check_transcript_page.py`: ٦ من ٦ نجحوا بضغطات حقيقية في Chrome، ومدة التايم لاين اتقارنت بالكلمات اللي فضلت (٢.١٢ ثانية مقابل ٢.٦٢ قبل القص).
+- لسه ما اتأكدش: نص طويل (مئات الكلمات) على شاشة صغيرة، وملفات كلمات فيها فراغات أطول من حد الوصل.
+
 # v0.33.1
 
 ## English
