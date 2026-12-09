@@ -1,3 +1,19 @@
+# v0.37.0
+
+## English
+- Audio levels (M3, first slice): every clip has a level in dB and an in/out fade, and every track has its own level. The render applies all three, so what the mixer says is what the file gets.
+- The render now reports the integrated loudness of what it produced, measured with ffmpeg's EBU R128 meter, so a mix can be checked against the -14 LUFS target instead of guessed.
+- Measured, not assumed: the same 2 s tone renders at -21.8 LUFS at 0 dB and -33.8 LUFS at -12 dB, and a 1.2 s fade out lowers the integrated loudness as expected (tests in `tests/test_timeline_audio.py`).
+- Not built yet from M3: EQ, noise reduction, ducking, a mixer strip per track in the UI, and the before/after listen.
+- Not verified yet: many audio tracks at once, and how the meter reads a file that is already loud.
+
+## العربية
+- مستويات الصوت (M3، أول جزء): كل كليب بقى له مستوى بالـdB وتلاشي دخول وخروج، وكل مسار له مستوى. الرندر بيطبّق التلاتة، فاللي المكسر بيقوله هو اللي الملف بياخده.
+- الرندر بقى بيقول الجهارة الكلية (LUFS) للناتج، مقاسة بمقياس EBU R128 بتاع ffmpeg، فالمكس يتحقق على هدف -14 LUFS بدل التخمين.
+- مقاس مش مفترض: نفس نغمة الثانيتين بتطلع -21.8 LUFS عند 0 dB و-33.8 عند -12 dB، والتلاشي 1.2 ثانية بيقلل الجهارة زي المتوقع (تستات في `tests/test_timeline_audio.py`).
+- لسه ما اتبناش من M3: EQ، إزالة ضوضاء، ducking، شريط مكسر لكل مسار في الواجهة، والسماع قبل/بعد.
+- لسه ما اتأكدش: مسارات صوت كتير مع بعض، وإزاي المقياس بيقرا ملف عالي أصلاً.
+
 # v0.36.0
 
 ## English

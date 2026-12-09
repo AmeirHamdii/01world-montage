@@ -58,8 +58,9 @@ def timeline_render_job():
 
     def fn(progress, **k):
         progress("render", 0.05)
-        p = R.render(doc, out)
-        return {"output": str(p), "size": f"{p.stat().st_size / 1e6:.1f} MB", "duration": dur}
+        info = R.render_measured(doc, out)
+        p = Path(info["output"])
+        return {"output": str(p), "size": f"{p.stat().st_size / 1e6:.1f} MB", "duration": dur, "lufs": info["lufs"]}
 
     return mcp_server._job(fn, {}, wait=False)
 

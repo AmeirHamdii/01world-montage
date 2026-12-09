@@ -25,7 +25,7 @@ KINDS = {".mp4": "video", ".mov": "video", ".mkv": "video", ".webm": "video", ".
 
 # Edits the page may ask for. Anything else is refused, so a typo in the page cannot reach the engine.
 OPS = ("add_media", "add_track", "set_track", "add_clip", "split", "delete", "move", "set_speed",
-       "trim", "roll", "slip", "slide", "add_marker", "link", "unlink")
+       "trim", "roll", "slip", "slide", "add_marker", "link", "unlink", "set_clip_audio")
 
 
 def work_root(work=None) -> Path:
@@ -166,6 +166,9 @@ class Studio:
 
     def _slide(self, doc, a):
         return T.slide(doc, a["cid"], _f(a["delta"]))
+
+    def _set_clip_audio(self, doc, a):
+        return T.set_clip_audio(doc, a["cid"], a.get("gain"), a.get("fade_in"), a.get("fade_out"))
 
     def _link(self, doc, a):
         return T.link(doc, a["cid"], a["other"])

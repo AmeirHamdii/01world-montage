@@ -189,6 +189,10 @@ video{width:100%;border-radius:8px;margin-top:8px;background:#000}
         <div class="row"><label id="lIn">من</label><input id="pIn" type="number" step="0.05" min="0" dir="ltr"></div>
         <div class="row"><label id="lOut">إلى</label><input id="pOut" type="number" step="0.05" min="0" dir="ltr"></div>
         <div class="row"><label id="lSpd">السرعة</label><input id="pSpd" type="number" step="0.05" min="0.1" max="8" dir="ltr"></div>
+        <div class="row"><label id="lGain">الصوت dB</label><input id="pGain" type="number" step="0.5" min="-60" max="24" dir="ltr"></div>
+        <div class="row"><label id="lFi">تلاشي دخول</label><input id="pFi" type="number" step="0.05" min="0" dir="ltr"></div>
+        <div class="row"><label id="lFo">تلاشي خروج</label><input id="pFo" type="number" step="0.05" min="0" dir="ltr"></div>
+        <div class="row"><label id="lTg">مستوى المسار</label><input id="pTg" type="number" step="0.5" min="-60" max="24" dir="ltr"></div>
         <div class="row"><button class="btn pri" id="applyBtn" style="flex:1" onclick="applyProps()">تطبيق</button></div>
       </div>
       <div id="tlProps" style="margin-top:10px">
@@ -292,8 +296,11 @@ function draw(){
   $('vClips').textContent=doc.clips.length;$('vTracks').textContent=doc.tracks.length;
   $('vRes').textContent=doc.settings.w+'×'+doc.settings.h+' @'+doc.settings.fps;
   const c=sel?clipOf(sel):null;
-  if(c){$('pStart').value=c.start.toFixed(2);$('pIn').value=c.in.toFixed(2);$('pOut').value=c.out.toFixed(2);$('pSpd').value=c.speed;}
-  else{$('pStart').value=$('pIn').value=$('pOut').value='';$('pSpd').value='';}
+  if(c){$('pStart').value=c.start.toFixed(2);$('pIn').value=c.in.toFixed(2);$('pOut').value=c.out.toFixed(2);$('pSpd').value=c.speed;
+    $('pGain').value=(c.gain||0).toFixed(1);$('pFi').value=(c.fade_in||0).toFixed(2);$('pFo').value=(c.fade_out||0).toFixed(2);
+    const tk=S.doc.tracks.find(x=>x.id===c.track);$('pTg').value=((tk&&tk.gain)||0).toFixed(1);}
+  else{$('pStart').value=$('pIn').value=$('pOut').value='';$('pSpd').value='';
+    $('pGain').value=$('pFi').value=$('pFo').value=$('pTg').value='';}
   drawMedia();drawSaved();
   if(!doc.clips.length)status(tr('empty'));
 }
@@ -373,6 +380,13 @@ async function applyProps(){
   try{
     const st=+$('pStart').value,inn=+$('pIn').value,out=+$('pOut').value,sp=+$('pSpd').value;
     if(Math.abs(sp-c.speed)>1e-6)await op('set_speed',{cid:c.id,speed:sp});
+    const num=(id,d)=>{const v=+$(id).value;return isFinite(v)?v:d};
+    const g=num('pGain',0),fi=num('pFi',0),fo=num('pFo',0),tg=num('pTg',0);
+    const cc=clipOf(c.id);
+    if(Math.abs(g-(cc.gain||0))>1e-6||Math.abs(fi-(cc.fade_in||0))>1e-6||Math.abs(fo-(cc.fade_out||0))>1e-6)
+      await op('set_clip_audio',{cid:c.id,gain:g,fade_in:fi,fade_out:fo});
+    const tr0=S.doc.tracks.find(x=>x.id===c.track);
+    if(tr0&&Math.abs(tg-(tr0.gain||0))>1e-6)await op('set_track',{tid:c.track,gain:tg});
     const cur=clipOf(c.id);
     if(Math.abs(inn-cur.in)>1e-6)await op('trim',{cid:c.id,edge:'head',t:+(cur.start+(inn-cur.in)/cur.speed).toFixed(3)});
     const cur2=clipOf(c.id);
@@ -399,7 +413,7 @@ async function doRender(){
       const j=await (await fetch('/api/job/'+id)).json();
       if(j.status==='done'){clearInterval(poll);b.disabled=false;status(tr('done'),'ok');
         const o=j.result||{};$('vidWrap').innerHTML=`<video controls src="/file?path=${encodeURIComponent(o.output)}"></video>
-          <div style="font-size:11px;color:var(--mut);direction:ltr;margin-top:4px">${o.size||''} · ${o.duration||''}s</div>`}
+          <div style="font-size:11px;color:var(--mut);direction:ltr;margin-top:4px">${o.size||''} · ${o.duration||''}s${o.lufs!==undefined?' · '+o.lufs+' LUFS':''}</div>`}
       else if(j.status==='error'){clearInterval(poll);b.disabled=false;status(tr('err')+': '+(j.error||''),'err')}
       else status(tr('rendering')+' '+(j.stage||''));
     },700);

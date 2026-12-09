@@ -29,8 +29,8 @@ def new(w=1080, h=1920, fps=30, colorspace="sdr") -> dict:
     if w < 16 or h < 16 or not (1 <= fps <= 240):
         raise TimelineError("bad settings")
     return {"schema": SCHEMA, "settings": {"w": int(w), "h": int(h), "fps": float(fps), "colorspace": colorspace},
-            "media": {}, "tracks": [{"id": "V1", "kind": "video", "name": "V1", "locked": False, "muted": False},
-                                    {"id": "A1", "kind": "audio", "name": "A1", "locked": False, "muted": False}],
+            "media": {}, "tracks": [{"id": "V1", "kind": "video", "name": "V1", "locked": False, "muted": False, "gain": 0.0},
+                                    {"id": "A1", "kind": "audio", "name": "A1", "locked": False, "muted": False, "gain": 0.0}],
             "clips": [], "markers": [], "seq": 0}
 
 
@@ -125,6 +125,14 @@ def check(doc) -> list:
             bad.append(f"{c['id']} speed out of range")
         if c["start"] < -EPS:
             bad.append(f"{c['id']} starts before 0")
+        g = c.get("gain", 0.0)
+        if not (GAIN_MIN - EPS <= g <= GAIN_MAX + EPS):
+            bad.append(f"{c['id']} gain out of range")
+        fi, fo = c.get("fade_in", 0.0), c.get("fade_out", 0.0)
+        if fi < -EPS or fo < -EPS:
+            bad.append(f"{c['id']} has a negative fade")
+        elif fi + fo > clip_len(c) + 1e-4:
+            bad.append(f"{c['id']} fades are longer than the clip")
         m = doc["media"].get(c["media"])
         if m is None:
             bad.append(f"{c['id']} media missing")
@@ -153,15 +161,17 @@ def add_track(doc, kind) -> str:
         raise TimelineError("bad track kind")
     n = sum(1 for t in doc["tracks"] if t["kind"] == kind) + 1
     tid = f"{'V' if kind == 'video' else 'A'}{n}"
-    doc["tracks"].append({"id": tid, "kind": kind, "name": tid, "locked": False, "muted": False})
+    doc["tracks"].append({"id": tid, "kind": kind, "name": tid, "locked": False, "muted": False, "gain": 0.0})
     return tid
 
 
 def set_track(doc, tid, **kw):
     t = _track(doc, tid)
     for k, v in kw.items():
-        if k not in ("locked", "muted", "name"):
+        if k not in ("locked", "muted", "name", "gain"):
             raise TimelineError(f"cannot set {k}")
+        if k == "gain":
+            v = _gain(v)
         t[k] = v
 
 
@@ -182,7 +192,8 @@ def add_clip(doc, track, media, start, t_in=0.0, t_out=None, speed=1.0, mode="ov
         raise TimelineError("speed out of range")
     if t_out - t_in <= EPS or t_in < 0 or (m["dur"] and t_out > m["dur"] + 1e-3) or start < 0:
         raise TimelineError("bad clip range")
-    c = {"id": _id(doc, "c"), "track": track, "media": media, "start": float(start), "in": float(t_in), "out": float(t_out), "speed": float(speed), "link": None}
+    c = {"id": _id(doc, "c"), "track": track, "media": media, "start": float(start), "in": float(t_in),
+         "out": float(t_out), "speed": float(speed), "link": None, "gain": 0.0, "fade_in": 0.0, "fade_out": 0.0}
     a, b = c["start"], clip_end(c)
     if mode == "insert":
         for o in on_track(doc, track):
@@ -406,6 +417,30 @@ def slide(doc, cid, delta):
     left["out"], right["in"] = l_out, r_in
     c["start"] += delta
     right["start"] += delta
+
+
+GAIN_MIN, GAIN_MAX = -60.0, 24.0
+
+
+def _gain(v) -> float:
+    v = float(v)
+    if not (GAIN_MIN <= v <= GAIN_MAX):
+        raise TimelineError(f"gain must be between {GAIN_MIN:g} and {GAIN_MAX:g} dB")
+    return v
+
+
+def set_clip_audio(doc, cid, gain=None, fade_in=None, fade_out=None):
+    """Level and fades of one clip. The fades are in timeline seconds and cannot overlap each other."""
+    c = _clip(doc, cid)
+    _unlocked(doc, c["track"])
+    g = c.get("gain", 0.0) if gain is None else _gain(gain)
+    fi = c.get("fade_in", 0.0) if fade_in is None else float(fade_in)
+    fo = c.get("fade_out", 0.0) if fade_out is None else float(fade_out)
+    if fi < 0 or fo < 0:
+        raise TimelineError("a fade cannot be negative")
+    if fi + fo > clip_len(c) + 1e-6:
+        raise TimelineError("the fades are longer than the clip")
+    c["gain"], c["fade_in"], c["fade_out"] = g, fi, fo
 
 
 def add_marker(doc, t, label="", color="coral") -> str:

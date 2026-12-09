@@ -48,8 +48,15 @@ def build(doc: dict, out, crf=20) -> list:
                 vlabels.append((i, c))
         if m["kind"] in ("video", "audio") and not t["muted"] and has_audio(m["path"]):
             ms = int(round(c["start"] * 1000))
+            lvl = (c.get("gain", 0.0) or 0.0) + (t.get("gain", 0.0) or 0.0)
+            fi, fo = c.get("fade_in", 0.0) or 0.0, c.get("fade_out", 0.0) or 0.0
+            ln = T.clip_len(c)
             af.append(f"[{i}:a]atrim=start={c['in']:.6f}:end={c['out']:.6f},asetpts=PTS-STARTPTS,{_atempo(c['speed'])},"
-                      f"aformat=sample_rates=48000:channel_layouts=stereo,adelay={ms}|{ms}[a{i}]")
+                      f"aformat=sample_rates=48000:channel_layouts=stereo,"
+                      + (f"volume={lvl:.2f}dB," if abs(lvl) > 1e-9 else "")
+                      + (f"afade=t=in:st=0:d={fi:.6f}," if fi > 1e-9 else "")
+                      + (f"afade=t=out:st={max(0.0, ln - fo):.6f}:d={fo:.6f}," if fo > 1e-9 else "")
+                      + f"adelay={ms}|{ms}[a{i}]")
             alabels.append(i)
     cmd = [ffmpeg(), "-y", "-hide_banner", "-loglevel", "error"]
     for m, c in inputs:
@@ -78,3 +85,27 @@ def render(doc: dict, out) -> Path:
     out.parent.mkdir(parents=True, exist_ok=True)
     run(build(doc, out))
     return out
+
+
+def lufs(path) -> float:
+    """Integrated loudness of a file in LUFS (ffmpeg's EBU R128 meter). -inf when there is no sound."""
+    import re
+    from .common import run
+    p = subprocess_run([ffmpeg(), "-hide_banner", "-nostats", "-i", str(path), "-af", "ebur128", "-f", "null", "-"])
+    m = re.findall(r"I:\s*(-?[0-9.]+|-inf)\s*LUFS", p)
+    if not m:
+        return float("-inf")
+    v = m[-1]
+    return float("-inf") if v == "-inf" else float(v)
+
+
+def subprocess_run(cmd) -> str:
+    import subprocess
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    return (r.stderr or "") + (r.stdout or "")
+
+
+def render_measured(doc: dict, out) -> dict:
+    """Render and report the integrated loudness of the result, so a mix can be checked against -14 LUFS."""
+    out = render(doc, out)
+    return {"output": str(out), "lufs": lufs(out)}
