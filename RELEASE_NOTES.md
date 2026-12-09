@@ -1,3 +1,13 @@
+# v0.36.0
+
+## English
+- Playback quality in the preview: full, 1/2 or 1/4. The lower settings read a smaller proxy (270 or 135 px on the short side) at the same timecode, so heavy files scrub smoothly. The final render always uses the original file.
+- `scripts/check_m1_leftovers.py` now also checks that the 1/2 setting really plays the 270 px proxy: 9 of 9 pass with real input.
+
+## العربية
+- جودة المعاينة: كامل / 1/2 / 1/4. الاختيارين الأخيرين بيقروا بروكسي أصغر (270 أو 135 بكسل للضلع القصير) وبنفس التوقيت، فالملفات التقيلة بتتحرك بسلاسة. الرندر النهائي دايماً من الملف الأصلي.
+- `scripts/check_m1_leftovers.py` بقى بيتحقق كمان إن اختيار 1/2 بيشغّل بروكسي 270 فعلاً: ٩ من ٩ نجحوا بمدخلات حقيقية.
+
 # v0.35.0
 
 ## English

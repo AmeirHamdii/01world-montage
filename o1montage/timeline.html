@@ -176,7 +176,11 @@ video{width:100%;border-radius:8px;margin-top:8px;background:#000}
     <div class="body">
       <div id="prev">
         <div class="pvh"><b id="lPrev">المعاينة</b>
-          <label style="display:flex;gap:5px;align-items:center"><input type="checkbox" id="useProxy" onchange="updatePreview(true)" style="width:auto"> <span id="lProxy">بروكسي</span></label></div>
+          <span style="display:flex;gap:6px;align-items:center">
+            <label style="display:flex;gap:5px;align-items:center"><input type="checkbox" id="useProxy" onchange="updatePreview(true)" style="width:auto"> <span id="lProxy">بروكسي</span></label>
+            <select id="pvQ" onchange="updatePreview(true)" style="width:auto" title="جودة المعاينة">
+              <option value="540">كامل</option><option value="270">1/2</option><option value="135">1/4</option>
+            </select></span></div>
         <video id="pv" muted playsinline preload="auto"></video>
         <div id="pvInfo" dir="ltr"></div>
       </div>
@@ -473,7 +477,9 @@ async function updatePreview(force){
   if(!c||mediaOf(c.media).kind!=='video'){v.style.display='none';$('pvInfo').textContent='';pvKey='';return}
   const m=mediaOf(c.media);let path=m.path,used='original';
   if($('useProxy').checked){
-    try{const r=await api('/api/timeline/proxy?path='+encodeURIComponent(m.path));if(r&&r.path){path=r.path;used='proxy'}}catch(e){}
+    const short=$('pvQ').value||'540';
+    try{const r=await api('/api/timeline/proxy?path='+encodeURIComponent(m.path)+'&short='+short);
+      if(r&&r.path){path=r.path;used=short==='540'?'proxy':'proxy '+({270:'1/2',135:'1/4'}[short]||short)}}catch(e){}
   }
   const t=Math.max(0,c.in+(playhead-c.start)*c.speed);
   const key=path+'|'+t.toFixed(3);

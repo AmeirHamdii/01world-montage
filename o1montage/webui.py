@@ -158,7 +158,8 @@ class H(BaseHTTPRequestHandler):
                 from . import proxy as P, timeline_ui as U
                 q = parse_qs(u.query)
                 src = U.safe_media(q["path"][0], WORK)
-                self._send(200, {"path": str(P.make(src))})
+                short = max(120, min(1080, int(float(q.get("short", ["540"])[0]))))
+                self._send(200, {"path": str(P.make(src, short=short)), "short": short})
             except Exception as exc:
                 self._send(400, {"error": str(exc)})
             return

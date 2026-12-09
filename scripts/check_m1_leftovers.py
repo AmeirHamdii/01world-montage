@@ -230,6 +230,12 @@ def main():
             info = page.inner_text("#pvInfo")
             check("the proxy switch feeds the preview from the proxy file", "proxy" in info, info)
             page.screenshot(path=str(shots / "m1_proxy.png"))
+            page.select_option("#pvQ", "270")
+            page.wait_for_timeout(3000)
+            info2 = page.inner_text("#pvInfo")
+            src2 = page.evaluate("document.getElementById('pv').src")
+            check("the quality switch plays a half-size proxy", "1/2" in info2 and "-270" in src2 and src2 != src, info2)
+            page.screenshot(path=str(shots / "m1_quality.png"))
             b.close()
     finally:
         srv.terminate()
