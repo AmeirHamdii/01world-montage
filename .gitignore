@@ -12,3 +12,7 @@ build/
 # local sound libraries (licence: finished videos only, never commit)
 assets/sfx-local/
 sfx-local/
+
+# private reel script (not for the repo)
+o1montage/songreel.py
+INSTALL_FOR_QA.md
