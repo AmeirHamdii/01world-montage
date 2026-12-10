@@ -226,6 +226,10 @@ video{width:100%;border-radius:8px;margin-top:8px;background:#000}
         <div class="row"><label id="lXf">انتقال</label><select id="pXf" style="flex:1"><option value="">بدون</option><option value="dissolve">تلاشي متبادل</option></select></div>
         <div class="row"><label id="lXfD">مدة الانتقال</label><input id="pXfD" type="number" step="0.1" min="0.1" max="3" value="0.5" dir="ltr"></div>
         <div class="row"><button class="btn" style="flex:1" onclick="setXf()">طبّق الانتقال</button></div>
+        <div class="row"><label id="lMp">حركة جاهزة</label><select id="pMp" style="flex:1">
+          <option value="push_in">زوم داخلي هادي</option><option value="push_out">زوم خارجي</option>
+          <option value="slide_right">انزلاق لليمين</option><option value="slide_up">انزلاق لفوق</option></select></div>
+        <div class="row"><button class="btn" style="flex:1" onclick="applyMp()">طبّق الحركة</button></div>
         <div class="row"><button class="btn" style="flex:1" onclick="addKf()">أضف كيفريم</button>
           <button class="btn" onclick="clearKf()">امسح الحركة</button></div>
         <div id="kfInfo" style="font-size:11px;color:var(--mut)"></div>
@@ -583,6 +587,16 @@ async function setXf(){
     await op('set_transition',{cid:c.id,kind:k||null,dur:isFinite(d)?d:0.5});
     const x=clipOf(c.id).xfade||{};
     toast(x.dur?('انتقال '+x.type+' · '+x.dur+'s'):'اتشال الانتقال');
+  }catch(e){}
+}
+
+// ---- motion presets: two keyframes the user asks for, editable afterwards like any other ----
+async function applyMp(){
+  const c=sel?clipOf(sel):null;if(!c)return;
+  try{
+    await op('apply_motion_preset',{cid:c.id,name:$('pMp').value});
+    const k=clipOf(c.id).kf||{};
+    toast('الحركة اتكتبت: '+Object.keys(k).join(' + '));
   }catch(e){}
 }
 

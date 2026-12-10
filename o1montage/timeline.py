@@ -568,6 +568,33 @@ def set_transition(doc, cid, kind=None, dur=0.0):
     return c["id"]
 
 
+# motion presets: two keyframes the user asks for, still plain keyframes afterwards (nothing moves on its own)
+MOTION_PRESETS = {
+    "push_in": ("scale", 1.0, 1.12),        # a slow push towards the subject
+    "push_out": ("scale", 1.12, 1.0),       # and the same pull back
+    "slide_right": ("x", -60.0, 60.0),      # a drift across the frame
+    "slide_up": ("y", 50.0, -50.0),
+}
+
+
+def apply_motion_preset(doc, cid, name):
+    """Write one of the presets as two keyframes on the clip: the head and the tail. The user can then move or delete them."""
+    if name not in MOTION_PRESETS:
+        raise TimelineError(f"no motion preset called {name!r}")
+    c = _clip(doc, cid)
+    _unlocked(doc, c["track"])
+    m = doc["media"].get(c["media"]) or {}
+    if m.get("kind") not in ("video", "image"):
+        raise TimelineError("a motion preset needs a picture clip")
+    prop, a, b = MOTION_PRESETS[name]
+    ln = clip_len(c)
+    if ln < 0.2:
+        raise TimelineError("the clip is too short for a motion preset")
+    set_keyframe(doc, cid, prop, 0.0, a)
+    set_keyframe(doc, cid, prop, round(ln - 0.05, 4), b)
+    return c["id"]
+
+
 KF_PROPS = ("scale", "x", "y")
 
 

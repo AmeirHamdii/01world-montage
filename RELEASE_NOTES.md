@@ -1,3 +1,19 @@
+# v0.43.0
+
+## English
+- Motion presets (M4): pick a clip, choose "slow push in", "push out", "slide right" or "slide up", press apply. The preset writes two keyframes, at the head and the tail of the clip, and nothing else: they show up in the keyframe fields and can be moved, replaced or cleared like any point the user typed.
+- Nothing moves unless the user presses the button. A clip with no preset and no keyframes takes the plain render path, so every existing timeline renders as it did.
+- `scripts/check_motion.py` is now 6 of 6: after clearing the hand-placed points, the preset leaves scale 1.0 at 0.0 s and 1.12 at 3.95 s on the server document, and the render's frames at 0.2 s and 3.4 s differ.
+- `tests/test_timeline_presets.py` covers the two points a preset writes, removing them again, refusing an unknown name and an audio clip, and a real render whose two frames differ.
+- Not verified yet: a preset on a clip that also carries a transition (both touch the same picture chain), and presets that combine scale with position in one press.
+
+## العربية
+- **حركات جاهزة (M4):** اختار كليب، اختار "زوم داخلي هادي" أو "زوم خارجي" أو "انزلاق لليمين" أو "انزلاق لفوق"، واضغط طبّق. الحركة بتكتب كيفريمين، عند أول الكليب وآخره، ومش أكتر: بيظهروا في خانات الكيفريمات وتقدر تحرّكهم أو تبدّلهم أو تمسحهم زي أي نقطة كتبتها بإيدك.
+- مفيش حركة غير لما المستخدم يدوس الزرار. الكليب اللي من غير حركة ولا كيفريمات بيمشي في مسار الرندر العادي، فأي تايم لاين موجود بيتصدر زي ما كان.
+- `scripts/check_motion.py` بقى ٦ من ٦: بعد مسح النقط اللي بالإيد، الحركة الجاهزة بتسيب تكبير 1.0 عند 0.0 ثانية و1.12 عند 3.95 ثانية على مستند السيرفر، وفريمات الرندر عند 0.2 و3.4 ثانية مختلفة.
+- `tests/test_timeline_presets.py` بيغطي النقطتين اللي الحركة بتكتبهم، ومسحهم تاني، ورفض اسم مش معروف وكليب صوت، ورندر حقيقي فريماته مختلفة.
+- لسه ما اتأكدش: حركة جاهزة على كليب عليه انتقال كمان (الاتنين بيلمسوا نفس سلسلة الصورة)، وحركات بتجمع التكبير مع الإزاحة بضغطة واحدة.
+
 # v0.42.0
 
 ## English

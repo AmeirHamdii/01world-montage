@@ -122,6 +122,18 @@ def main():
             check("x and y got a flat point at the same times", all(len(clip["kf"].get(k, [])) == 2 for k in ("x", "y")),
                   str({k: len(clip["kf"].get(k, [])) for k in ("x", "y")}))
 
+            # a motion preset writes its own two keyframes, and can be cleared again like any other
+            page.click("text=امسح الحركة")
+            page.wait_for_timeout(600)
+            page.select_option("#pMp", "push_in")
+            page.click("text=طبّق الحركة")
+            page.wait_for_timeout(700)
+            doc = get(base + "/api/timeline")["doc"]
+            clip = [c for c in doc["clips"] if c["id"] == v][0]
+            pts = clip["kf"].get("scale", [])
+            check("the preset writes two scale keyframes the user can still edit",
+                  len(pts) == 2 and abs(pts[0][1] - 1.0) < 1e-6 and abs(pts[1][1] - 1.12) < 1e-6,
+                  f"scale={pts}")
             page.screenshot(path=str(shots / "m4_kf_ui.png"))
 
             # the render: same document, frames early and late must differ
