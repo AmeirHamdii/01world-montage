@@ -1,3 +1,21 @@
+# v0.42.0
+
+## English
+- Chroma key (M4): select a picture clip, tick the key, pick green or blue and a sensitivity, press apply. The flat colour becomes transparent and the track below shows through, so a green-screen shot sits over a background clip.
+- Sensitivity is how far from the exact colour counts as that colour (0.01 to 0.6), and the softness edge is fixed at 0.05. Nothing is keyed unless the box is ticked, so every existing timeline renders as it did.
+- The overlay that stacks tracks now honours the alpha channel (`format=auto`), which is what lets the key through; opaque clips are unchanged, and the keyframe and transition checks were re-run after the change.
+- `scripts/check_chroma.py` is 5 of 5 with real clicks in Chrome: the inspector writes the key to the server document, and in the render the green is gone, the pattern of the track below shows (measured 254/0/253 at the bars) and the red block of the keyed clip is still there (250/0/0).
+- `tests/test_timeline_chroma.py` covers the validation (unknown colour, sensitivity and softness out of range), refusing an audio clip, and a real render that is green without the key and blue through it.
+- Not verified yet: real green-screen footage (the test source is a flat colour), spill around the edges of a subject, and a key on an animated clip.
+
+## العربية
+- **Chroma key (M4):** اختار كليب صورة، علّم على المفتاح، اختار أخضر أو أزرق وحساسية، واضغط طبّق. اللون الثابت بيبقى شفاف والمسار اللي تحته بيبان، فاللقطة الخضراء بتقعد فوق كليب خلفية.
+- الحساسية هي قد إيه قريب من اللون بالظبط يتحسب نفس اللون (0.01 لـ0.6)، ونعومة الحافة ثابتة على 0.05. مفيش مفتاح غير لما العلبة تتعلّم، فأي تايم لاين موجود بيتصدر زي ما كان.
+- الأوفرلي اللي بيكدّس المسارات بقى بيحترم قناة الشفافية (`format=auto`)، وده اللي بيخلي المفتاح يبان؛ الكليبات المعتمة زي ما هي، وفحوص الكيفريمات والانتقالات اتعادت بعد التغيير.
+- `scripts/check_chroma.py` بقى ٥ من ٥ بضغطات حقيقية في Chrome: الخصائص بتكتب المفتاح على مستند السيرفر، وفي الرندر الأخضر اختفى، وباترن المسار اللي تحت بان (مقاس 254/0/253 عند الشرايط) والمربع الأحمر بتاع الكليب المفتوح لسه موجود (250/0/0).
+- `tests/test_timeline_chroma.py` بيغطي التحقق (لون مش معروف، حساسية أو نعومة برّه المدى)، ورفض كليب صوت، ورندر حقيقي أخضر من غير المفتاح وأزرق معاه.
+- لسه ما اتأكدش: لقطات شاشة خضراء حقيقية (المصدر في التست لون ثابت)، والـspill حوالين حدود الجسم، ومفتاح على كليب متحرك.
+
 # v0.41.0
 
 ## English

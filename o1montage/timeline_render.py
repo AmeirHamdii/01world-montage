@@ -34,6 +34,15 @@ def _kf_expr(points, default, tv="on/FPS") -> str:
     return f"if(lt({tv},{pts[0][0]:.6f}),{pts[0][1]:.6f},{expr})"
 
 
+def _chroma(c) -> str:
+    """A colorkey on the clip's picture, so the track below shows through the flat colour."""
+    ch = c.get("chroma") or {}
+    if not ch:
+        return ""
+    col = T.CHROMA_COLORS.get(ch.get("color"), "0x00FF00")
+    return f"colorkey={col}:{float(ch.get('similarity', 0.12)):.4f}:{float(ch.get('blend', 0.05)):.4f},"
+
+
 def _eq_chain(c) -> str:
     """Three bands: low shelf at 120 Hz, a mid bell at 1 kHz, a high shelf at 6 kHz. Flat bands are skipped."""
     eq = c.get("eq") or {}
@@ -79,7 +88,7 @@ def build(doc: dict, out, crf=20) -> list:
         if t["kind"] == "video":
             if m["kind"] == "image":
                 vf.append(f"[{i}:v]scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps={fps},"
-                          f"trim=duration={T.clip_len(c):.6f},setpts=PTS-STARTPTS+{c['start']:.6f}/TB,format=yuva420p[v{i}]")
+                          f"format=yuva420p,{_chroma(c)}trim=duration={T.clip_len(c):.6f},setpts=PTS-STARTPTS+{c['start']:.6f}/TB,format=yuva420p[v{i}]")
                 vlabels.append((i, c))
             elif m["kind"] == "video":
                 kf = c.get("kf") or {}
@@ -94,6 +103,7 @@ def build(doc: dict, out, crf=20) -> list:
                 else:
                     vf.append(f"[{i}:v]trim=start={c['in']:.6f}:end={c['out'] + tail.get(c['id'], 0.0) * float(c['speed']):.6f},setpts=(PTS-STARTPTS)/{c['speed']:.6f}+{c['start']:.6f}/TB,"
                               f"scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps={fps},format=yuva420p,"
+                              + _chroma(c)
                               + (f"fade=t=in:st={c['start']:.6f}:d={fade_in[c['id']]:.6f}:alpha=1," if c["id"] in fade_in else "")
                               + f"trim=duration={T.clip_len(c) + tail.get(c['id'], 0.0):.6f}[v{i}]")
                 vlabels.append((i, c))
@@ -130,7 +140,7 @@ def build(doc: dict, out, crf=20) -> list:
         else:
             pos = ""
         end = T.clip_end(c) + tail.get(c["id"], 0.0)
-        chain.append(f"[{prev}][v{i}]overlay=eof_action=pass{pos}:enable='between(t,{c['start']:.6f},{end:.6f})'[base{n + 1}]")
+        chain.append(f"[{prev}][v{i}]overlay=eof_action=pass:format=auto{pos}:enable='between(t,{c['start']:.6f},{end:.6f})'[base{n + 1}]")
         prev = f"base{n + 1}"
     chain.append(f"[{prev}]format=yuv420p[vout]")
     if alabels:

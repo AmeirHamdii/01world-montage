@@ -144,6 +144,14 @@ def check(doc) -> list:
             for t, v in pts:
                 if t < -EPS or t > clip_len(c) + 1e-3:
                     bad.append(f"{c['id']} keyframe outside the clip")
+        ch = c.get("chroma") or {}
+        if ch:
+            if ch.get("color") not in CHROMA_COLORS:
+                bad.append(f"{c['id']} has an unknown chroma colour")
+            if not (0.01 - EPS <= float(ch.get("similarity", 0)) <= 0.6 + EPS):
+                bad.append(f"{c['id']} chroma similarity is out of range")
+            if not (0.0 - EPS <= float(ch.get("blend", 0)) <= 0.4 + EPS):
+                bad.append(f"{c['id']} chroma softness is out of range")
         x = c.get("xfade") or {}
         if x:
             if x.get("type") not in XFADE_KINDS:
@@ -491,6 +499,30 @@ def set_clip_fx(doc, cid, eq=None, denoise=None):
         c["eq"] = {b: float(cur.get(b, 0.0)) for b in EQ_BANDS}
     if denoise is not None:
         c["denoise"] = bool(denoise)
+    return c["id"]
+
+
+CHROMA_COLORS = {"green": "0x00FF00", "blue": "0x0000FF"}
+
+
+def set_chroma(doc, cid, on=False, color="green", similarity=0.12, blend=0.05):
+    """Cut a flat colour out of this clip so whatever sits on the track below shows through."""
+    c = _clip(doc, cid)
+    _unlocked(doc, c["track"])
+    if not on:
+        c.pop("chroma", None)
+        return c["id"]
+    if color not in CHROMA_COLORS:
+        raise TimelineError(f"no chroma colour called {color!r}")
+    sim, bl = float(similarity), float(blend)
+    if not (0.01 <= sim <= 0.6):
+        raise TimelineError("chroma similarity is between 0.01 and 0.6")
+    if not (0.0 <= bl <= 0.4):
+        raise TimelineError("chroma softness is between 0 and 0.4")
+    m = doc["media"].get(c["media"]) or {}
+    if m.get("kind") not in ("video", "image"):
+        raise TimelineError("only a picture clip can be keyed")
+    c["chroma"] = {"color": color, "similarity": round(sim, 4), "blend": round(bl, 4)}
     return c["id"]
 
 
