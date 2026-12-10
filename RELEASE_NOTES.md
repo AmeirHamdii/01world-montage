@@ -1,3 +1,21 @@
+# v0.48.0
+
+## English
+- Colour wheels (M5): lift, gain and gamma for the red, green and blue channels separately, so a cast can be taken out of the shadows and put back into the highlights without touching the midtones. Nine fields, one button, and "reset" by putting them back to 0 / 1 / 1.
+- All three are one per-channel lutrgb: out = 255 * (lift + (gain - lift) * (v/255) ** (1/gamma)). With the defaults the expression is the identity, so a clip with no wheels renders exactly as before.
+- Order on the clip: grade, then wheels, then the luma curve, then the key or the mask.
+- `scripts/check_wheels.py` is 7 of 7 with real clicks in Chrome: the inspector writes a red lift of 0.12, a blue gain of 0.8 and a green gamma of 1.5, and the mid grey renders at 139/158/99, each channel moved the way its wheel says.
+- `tests/test_timeline_wheels.py` covers the validation, refusing an audio clip, and each channel moving on its own in a real render.
+- Not verified yet: a wheel that is dragged on a circular control (these are number fields), secondary correction with an HSL mask, and a log shot converted to Rec.709.
+
+## العربية
+- **عجلات اللون (M5):** ظلال وإضاءة وجاما لكل قناة (أحمر وأخضر وأزرق) لوحدها، فتقدر تشيل صبغة من الظلال وترجّعها في الإضاءة من غير ما تلمس النص. تسع خانات وزرار واحد، والرجوع بتخليهم 0 / 1 / 1.
+- التلاتة بيتنفذوا في lutrgb واحد لكل قناة: 255 × (lift + (gain − lift) × (v/255)^(1/gamma)). بالقيم الأصلية المعادلة هوية، فالكليب اللي من غير عجلات بيتصدر زي الأول بالظبط.
+- الترتيب على الكليب: التصحيح، بعده العجلات، بعده منحنى السطوع، بعده المفتاح أو القناع.
+- `scripts/check_wheels.py` ٧ من ٧ بضغطات حقيقية في Chrome: الخصائص بتكتب ظل أحمر 0.12 وإضاءة زرقاء 0.8 وجاما خضراء 1.5، والرمادي المتوسط بيطلع 139/158/99، كل قناة اتحركت زي عجلتها.
+- `tests/test_timeline_wheels.py` بيغطي التحقق، ورفض كليب صوت، وكل قناة بتتحرك لوحدها في رندر حقيقي.
+- لسه ما اتأكدش: عجلة بتتسحب على دايرة (دول خانات أرقام)، والتصحيح الثانوي بقناع HSL، ولقطة Log بتتحول لـRec.709.
+
 # v0.47.0
 
 ## English

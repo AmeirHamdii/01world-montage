@@ -66,6 +66,22 @@ def mask_png(shape, w, h, feather, invert, cache_dir) -> Path:
     return out
 
 
+def _wheels(c) -> str:
+    """Per-channel lift/gain/gamma as one lutrgb: out = 255*(lift + (gain-lift)*pow(v/255, 1/gamma))."""
+    wh = c.get("wheels") or {}
+    if not wh:
+        return ""
+    parts = []
+    for ch in ("r", "g", "b"):
+        l = float((wh.get("lift") or {}).get(ch, 0.0))
+        g = float((wh.get("gain") or {}).get(ch, 1.0))
+        gm = float((wh.get("gamma") or {}).get(ch, 1.0))
+        if abs(l) < 1e-9 and abs(g - 1.0) < 1e-9 and abs(gm - 1.0) < 1e-9:
+            continue
+        parts.append(f"{ch}='clip(255*({l:.4f}+({g:.4f}-{l:.4f})*pow(val/255,{1.0 / gm:.6f})),0,255)'")
+    return f"lutrgb={':'.join(parts)}," if parts else ""
+
+
 def _curve(c) -> str:
     """The luma curve as ffmpeg's curves filter: three handles between the fixed ends."""
     cv = c.get("curve") or {}
@@ -145,7 +161,7 @@ def build(doc: dict, out, crf=20) -> list:
         if t["kind"] == "video":
             if m["kind"] == "image":
                 vf.append(f"[{i}:v]scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps={fps},"
-                          f"format=yuva420p,{_grade(c)}{_curve(c)}{_chroma(c)}trim=duration={T.clip_len(c):.6f},setpts=PTS-STARTPTS+{c['start']:.6f}/TB,format=yuva420p[v{i}]")
+                          f"format=yuva420p,{_grade(c)}{_wheels(c)}{_curve(c)}{_chroma(c)}trim=duration={T.clip_len(c):.6f},setpts=PTS-STARTPTS+{c['start']:.6f}/TB,format=yuva420p[v{i}]")
                 vlabels.append((i, c))
             elif m["kind"] == "video":
                 kf = c.get("kf") or {}
@@ -161,6 +177,7 @@ def build(doc: dict, out, crf=20) -> list:
                     vf.append(f"[{i}:v]trim=start={c['in']:.6f}:end={c['out'] + tail.get(c['id'], 0.0) * float(c['speed']):.6f},setpts=(PTS-STARTPTS)/{c['speed']:.6f}+{c['start']:.6f}/TB,"
                               f"scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps={fps},format=yuva420p,"
                               + _grade(c)
+                              + _wheels(c)
                               + _curve(c)
                               + _chroma(c)
                               + (f"fade=t=in:st={c['start']:.6f}:d={fade_in[c['id']]:.6f}:alpha=1," if c["id"] in fade_in else "")

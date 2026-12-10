@@ -144,6 +144,15 @@ def check(doc) -> list:
             for t, v in pts:
                 if t < -EPS or t > clip_len(c) + 1e-3:
                     bad.append(f"{c['id']} keyframe outside the clip")
+        wh = c.get("wheels") or {}
+        for what, chans in wh.items():
+            if what not in WHEEL_RANGES:
+                bad.append(f"{c['id']} has an unknown wheel {what}")
+                continue
+            lo, hi = WHEEL_RANGES[what]
+            for ch, v in chans.items():
+                if ch not in ("r", "g", "b") or not (lo - EPS <= float(v) <= hi + EPS):
+                    bad.append(f"{c['id']} bad wheel {what}/{ch}")
         cv = c.get("curve") or {}
         for k, v in cv.items():
             if k not in CURVE_DEFAULTS or not (0.0 - EPS <= float(v) <= 1.0 + EPS):
@@ -517,6 +526,43 @@ def set_clip_fx(doc, cid, eq=None, denoise=None):
         c["eq"] = {b: float(cur.get(b, 0.0)) for b in EQ_BANDS}
     if denoise is not None:
         c["denoise"] = bool(denoise)
+    return c["id"]
+
+
+WHEEL_KEYS = ("lift", "gain", "gamma")
+WHEEL_RANGES = {"lift": (-0.2, 0.2), "gain": (0.6, 1.4), "gamma": (0.5, 2.0)}
+WHEEL_DEFAULTS = {"lift": 0.0, "gain": 1.0, "gamma": 1.0}
+
+
+def set_wheels(doc, cid, **values):
+    """Lift, gain and gamma per colour channel, the way a three-way corrector works. Defaults are the identity."""
+    c = _clip(doc, cid)
+    _unlocked(doc, c["track"])
+    m = doc["media"].get(c["media"]) or {}
+    if m.get("kind") not in ("video", "image"):
+        raise TimelineError("only a picture clip can carry colour wheels")
+    cur = {k: dict(v) for k, v in (c.get("wheels") or {}).items()}
+    for key, val in values.items():
+        try:
+            what, ch = key.split("_")
+        except ValueError:
+            raise TimelineError(f"no wheel control called {key!r}") from None
+        if what not in WHEEL_RANGES or ch not in ("r", "g", "b"):
+            raise TimelineError(f"no wheel control called {key!r}")
+        lo, hi = WHEEL_RANGES[what]
+        v = float(val)
+        if not (lo - EPS <= v <= hi + EPS):
+            raise TimelineError(f"{key} must be between {lo} and {hi}")
+        cur.setdefault(what, {})[ch] = round(v, 4)
+    wheels = {}
+    for what in WHEEL_KEYS:
+        got = {ch: float(cur.get(what, {}).get(ch, WHEEL_DEFAULTS[what])) for ch in ("r", "g", "b")}
+        if any(abs(got[ch] - WHEEL_DEFAULTS[what]) > EPS for ch in got):
+            wheels[what] = got
+    if wheels:
+        c["wheels"] = wheels
+    else:
+        c.pop("wheels", None)
     return c["id"]
 
 
