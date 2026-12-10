@@ -144,6 +144,10 @@ def check(doc) -> list:
             for t, v in pts:
                 if t < -EPS or t > clip_len(c) + 1e-3:
                     bad.append(f"{c['id']} keyframe outside the clip")
+        cv = c.get("curve") or {}
+        for k, v in cv.items():
+            if k not in CURVE_DEFAULTS or not (0.0 - EPS <= float(v) <= 1.0 + EPS):
+                bad.append(f"{c['id']} bad curve handle {k}")
         gr = c.get("grade") or {}
         for k, v in gr.items():
             if k not in GRADE_RANGES:
@@ -513,6 +517,32 @@ def set_clip_fx(doc, cid, eq=None, denoise=None):
         c["eq"] = {b: float(cur.get(b, 0.0)) for b in EQ_BANDS}
     if denoise is not None:
         c["denoise"] = bool(denoise)
+    return c["id"]
+
+
+CURVE_DEFAULTS = {"shadows": 0.25, "mid": 0.5, "high": 0.75}
+
+
+def set_curve(doc, cid, **values):
+    """Three handles on the luma curve (shadows, mid, high). The defaults are the straight line, which means no curve."""
+    c = _clip(doc, cid)
+    _unlocked(doc, c["track"])
+    m = doc["media"].get(c["media"]) or {}
+    if m.get("kind") not in ("video", "image"):
+        raise TimelineError("only a picture clip can carry a curve")
+    cur = dict(c.get("curve") or {})
+    for k, v in values.items():
+        if k not in CURVE_DEFAULTS:
+            raise TimelineError(f"no curve handle called {k!r}")
+        v = float(v)
+        if not (0.0 - EPS <= v <= 1.0 + EPS):
+            raise TimelineError("a curve handle is between 0 and 1")
+        cur[k] = round(v, 4)
+    curve = {k: float(cur.get(k, CURVE_DEFAULTS[k])) for k in CURVE_DEFAULTS}
+    if curve == CURVE_DEFAULTS:
+        c.pop("curve", None)
+    else:
+        c["curve"] = curve
     return c["id"]
 
 

@@ -230,6 +230,10 @@ video{width:100%;border-radius:8px;margin-top:8px;background:#000}
         <div class="row"><label id="lGrC">تباين</label><input id="pGrC" type="number" step="0.05" min="0.3" max="2.5" value="1" dir="ltr"></div>
         <div class="row"><label id="lGrS">تشبّع</label><input id="pGrS" type="number" step="0.05" min="0" max="2" value="1" dir="ltr"></div>
         <div class="row"><label id="lGrW">حرارة</label><input id="pGrW" type="number" step="0.05" min="-1" max="1" value="0" dir="ltr"></div>
+        <div class="row"><label id="lCvS">منحنى: ظلال</label><input id="pCvS" type="number" step="0.05" min="0" max="1" value="0.25" dir="ltr"></div>
+        <div class="row"><label id="lCvM">منحنى: نص</label><input id="pCvM" type="number" step="0.05" min="0" max="1" value="0.5" dir="ltr"></div>
+        <div class="row"><label id="lCvH">منحنى: إضاءة</label><input id="pCvH" type="number" step="0.05" min="0" max="1" value="0.75" dir="ltr"></div>
+        <div class="row"><button class="btn" style="flex:1" onclick="setCurve()">طبّق المنحنى</button></div>
         <div class="row"><button class="btn" style="flex:1" onclick="doScopes()">Scopes</button></div>
         <div id="scInfo" style="font-size:11px;color:var(--mut)"></div>
         <div class="row"><button class="btn" style="flex:1" onclick="setGrade()">طبّق التصحيح</button>
@@ -600,6 +604,17 @@ async function setXf(){
     await op('set_transition',{cid:c.id,kind:k||null,dur:isFinite(d)?d:0.5});
     const x=clipOf(c.id).xfade||{};
     toast(x.dur?('انتقال '+x.type+' · '+x.dur+'s'):'اتشال الانتقال');
+  }catch(e){}
+}
+
+// ---- curves: three handles on the luma curve ----
+async function setCurve(){
+  const c=sel?clipOf(sel):null;if(!c)return;
+  const num=(id,d)=>{const v=+$(id).value;return isFinite(v)?v:d};
+  try{
+    await op('set_curve',{cid:c.id,shadows:num('pCvS',0.25),mid:num('pCvM',0.5),high:num('pCvH',0.75)});
+    const cv=clipOf(c.id).curve||{};
+    toast(Object.keys(cv).length?('المنحنى: '+JSON.stringify(cv)):'المنحنى زي الأصل');
   }catch(e){}
 }
 

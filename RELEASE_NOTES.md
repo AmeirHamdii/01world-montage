@@ -1,3 +1,19 @@
+# v0.47.0
+
+## English
+- Luma curve (M5): three handles on the clip, for shadows, midtones and highlights, applied with ffmpeg's curves filter between the fixed black and white ends. Defaults are the straight line, which means no curve is written at all.
+- A curve and a grade sit on the same clip in that order: the four grade controls first, then the curve, then the key or the mask, so a shot can be balanced and then shaped.
+- `scripts/check_curve.py` is 4 of 4 with real clicks in Chrome: the inspector writes 0.2 / 0.68 / 0.8 to the server document, and the mid grey that started at 128 renders at 172 and stays neutral.
+- `tests/test_timeline_curve.py` covers the validation, refusing an audio clip, and a real render that lifts the midtones with mid at 0.7 and drops them with mid at 0.3.
+- Not verified yet: separate red/green/blue curves, a curve editor with a drawn line (these are three number fields), and a curve combined with a mask on a real shot.
+
+## العربية
+- **منحنى السطوع (M5):** ثلاث مقابض على الكليب: ظلال ونص وإضاءة، بيتطبقوا بفلتر curves بتاع ffmpeg بين الطرفين الثابتين الأسود والأبيض. القيم الأصلية خط مستقيم، يعني مفيش منحنى بيتكتب أصلاً.
+- المنحنى والتصحيح بيقعدوا على نفس الكليب بالترتيب ده: الأربع خانات الأول، بعده المنحنى، بعده المفتاح أو القناع، فاللقطة تتوازن وبعدين تتشكّل.
+- `scripts/check_curve.py` ٤ من ٤ بضغطات حقيقية في Chrome: الخصائص بتكتب 0.2 / 0.68 / 0.8 على مستند السيرفر، والرمادي المتوسط اللي بدأ 128 بيطلع 172 ويفضل محايد.
+- `tests/test_timeline_curve.py` بيغطي التحقق، ورفض كليب صوت، ورندر حقيقي بيرفع النص عند 0.7 وينزّله عند 0.3.
+- لسه ما اتأكدش: منحنيات منفصلة للأحمر والأخضر والأزرق، ومحرر منحنى بخط مرسوم (دول ثلاث خانات أرقام)، ومنحنى مع قناع على لقطة حقيقية.
+
 # v0.46.0
 
 ## English
