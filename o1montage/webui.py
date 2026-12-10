@@ -291,6 +291,10 @@ class H(BaseHTTPRequestHandler):
                 out = WORK / "renders" / f"deliver-{int(time.time())}.mp4"
                 out.parent.mkdir(parents=True, exist_ok=True)
                 return self._send(200, R.deliver(doc, out))
+            if u.path == "/api/timeline/scopes":
+                from . import timeline_render as R
+                b = json.loads(raw or b"{}")
+                return self._send(200, R.scopes(studio().sess.doc, b["cid"], float(b.get("seconds", 2))))
             if u.path == "/api/timeline/ab":
                 from . import timeline_render as R
                 b = json.loads(raw or b"{}")

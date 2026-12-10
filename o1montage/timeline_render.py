@@ -4,6 +4,7 @@ Video: tracks stack with V1 at the bottom, a black base fills gaps. Audio: audio
 Clip speed changes picture and sound together. Nothing in the existing features calls this module."""
 from __future__ import annotations
 from pathlib import Path
+import re, subprocess
 from . import timeline as T
 from .common import ffmpeg, run, has_audio
 
@@ -251,6 +252,31 @@ def render(doc: dict, out) -> Path:
     out.parent.mkdir(parents=True, exist_ok=True)
     run(build(doc, out))
     return out
+
+
+def scopes(doc: dict, cid, seconds=2.0) -> dict:
+    """Measure a clip's picture the way ffmpeg does: luma and chroma min/avg/max, plus a 16-bin luma histogram."""
+    c = T.clip_of(doc, cid)
+    m = doc["media"][c["media"]]
+    if m.get("kind") not in ("video", "image"):
+        raise T.TimelineError("scopes need a picture clip")
+    span = max(0.1, min(T.clip_len(c), float(seconds)))
+    stat = subprocess_run([ffmpeg(), "-hide_banner", "-nostats", "-ss", f"{c['in']:.6f}", "-t", f"{span:.6f}",
+                           "-i", str(m["path"]), "-vf", "signalstats,metadata=print:file=-", "-f", "null", "-"])
+    vals = {}
+    for key in ("YMIN", "YAVG", "YMAX", "UMIN", "UAVG", "UMAX", "VMIN", "VAVG", "VMAX", "SATAVG", "SATMAX"):
+        got = re.findall(rf"signalstats\.{key}=([0-9.]+)", stat)
+        if got:
+            vals[key.lower()] = round(float(got[-1]), 2)
+    raw = subprocess.run([ffmpeg(), "-hide_banner", "-loglevel", "error", "-ss", f"{c['in']:.6f}", "-t", f"{span:.6f}",
+                          "-i", str(m["path"]), "-vf", "scale=64:64,format=gray", "-f", "rawvideo", "-"],
+                         capture_output=True).stdout
+    bins = [0] * 16
+    for b in raw:
+        bins[min(15, b * 16 // 256)] += 1
+    total = sum(bins) or 1
+    return {"seconds": round(span, 3), "frames": len(raw) // (64 * 64), **vals,
+            "histogram": [round(b / total, 4) for b in bins]}
 
 
 def lufs(path) -> float:

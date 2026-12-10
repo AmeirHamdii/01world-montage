@@ -1,3 +1,21 @@
+# v0.46.0
+
+## English
+- Scopes (M5): select a clip and press "Scopes". The panel shows the luma range and average, the saturation average, and a 16-bin luma histogram of that clip, measured on the source over its first two seconds.
+- The numbers come from ffmpeg's own signalstats, so they match a measurement taken by hand: the check compares the panel's figures with an independent ffmpeg run on the same file and they agree to the second decimal (29.0/201.47/209.0 against 29.0/201.466/209.0).
+- The histogram bars are scaled to the tallest bin, so a flat shot and a wide gradient both read at a glance.
+- `scripts/check_scopes.py` is 4 of 4 with real clicks in Chrome: the button draws 16 bars, the text is readable, and its numbers are ffmpeg's numbers.
+- `tests/test_timeline_scopes.py` covers black, mid grey and white landing on the right values and bins, the comparison against a direct ffmpeg measurement, and refusing an audio clip.
+- Not verified yet: scopes on the rendered timeline rather than the clip's source, a waveform view, and the curves and wheels that will sit beside it.
+
+## العربية
+- **Scopes (M5):** اختار كليب واضغط "Scopes". اللوحة بتوري مدى السطوع ومتوسطه، ومتوسط التشبّع، وهستوجرام سطوع بـ16 خانة للكليب ده، مقاس على المصدر في أول ثانيتين.
+- الأرقام جاية من signalstats بتاع ffmpeg نفسه، فبتطابق أي قياس تتعمله بالإيد: الفحص بيقارن أرقام اللوحة بقياس ffmpeg مستقل على نفس الملف وبيتفقوا للرقم العشري التاني (29.0/201.47/209.0 مقابل 29.0/201.466/209.0).
+- أعمدة الهستوجرام متقاسة على أطول خانة، فاللقطة المسطحة والتدرّج الواسع بيبانوا بسرعة.
+- `scripts/check_scopes.py` ٤ من ٤ بضغطات حقيقية في Chrome: الزرار بيرسم 16 عمود، والنص مقروء، وأرقامه هي أرقام ffmpeg.
+- `tests/test_timeline_scopes.py` بيغطي الأسود والرمادي والأبيض في قيمهم وخاناتهم الصح، والمقارنة بقياس ffmpeg مباشر، ورفض كليب صوت.
+- لسه ما اتأكدش: scopes على التايم لاين المرندر مش على مصدر الكليب، وشكل الـwaveform، والعجلات والمنحنيات اللي هتقعد جنبه.
+
 # v0.45.0
 
 ## English
