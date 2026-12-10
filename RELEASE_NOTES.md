@@ -1,3 +1,19 @@
+# v0.53.0
+
+## English
+- Export queue (M6): a panel in the inspector queues several exports of the same timeline, each with its own name, run one after another with a status per job (waiting, rendering, done, error) and the output file shown under each one.
+- Every queued job keeps a copy of the timeline as it was when it was added, so editing afterwards does not change what that job renders. One failing job does not stop the rest.
+- Off by default: nothing is queued and nothing runs until the button is pressed, and the plain render button works exactly as before.
+- `tests/test_export_queue.py` 4 of 4 (order, snapshots, a failing job not stopping the next, empty queue). `scripts/check_export_queue.py` 5 of 5 with real clicks in Chrome.
+- Not verified yet: a full queue run through the UI against real footage. The check drives adding and clearing; the render path is covered by the tests with a stub renderer.
+
+## العربية
+- **طابور التصدير (M6):** بانل في اللوحة بتضيف فيه أكتر من تصدير لنفس التايم لاين، كل واحد باسمه، وبيتنفذوا ورا بعض بحالة لكل واحد (في الانتظار، بيرندر، خلص، خطأ) واسم ملف الناتج تحت كل واحد.
+- كل تصدير بياخد نسخة من التايم لاين وقت ما اتضاف، فأي تعديل بعده مش بيغيّر اللي هيتصدّر. ولو واحد فشل الباقي بيكمّل.
+- مطفّي افتراضيًا: مفيش حاجة بتتصدّر غير لما تدوس الزرار، وزرار الرندر القديم زي ما هو.
+- `tests/test_export_queue.py` ٤ من ٤ (الترتيب، النسخ، فشل واحد مش بيوقف الباقي، طابور فاضي). `scripts/check_export_queue.py` ٥ من ٥ بضغطات حقيقية في Chrome.
+- لسه ما اتأكدش: تشغيل طابور كامل من الواجهة على مادة حقيقية. الفحص بيغطي الإضافة والمسح، ومسار الرندر متغطي في التستات بمرندر بديل.
+
 # v0.52.0
 
 ## English

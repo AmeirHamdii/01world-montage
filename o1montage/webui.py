@@ -7,6 +7,8 @@ from urllib.parse import urlparse, parse_qs
 from . import mcp_server, looks, formats
 
 WORK = Path(os.environ.get("O1M_WORK", Path.home() / "01world-montage-projects"))
+QUEUE = None  # the export queue, built once WORK is known
+
 HTML = (Path(__file__).parent / "ui.html").read_text(encoding="utf-8") if (Path(__file__).parent / "ui.html").exists() else "ui.html missing"
 REEL_KEYS = ("style", "lang", "hook", "cta", "music", "preset", "broll", "transcript", "no_zoom", "no_zoom_ranges", "overrides",
              "pacing", "zoom_style", "transitions", "quality", "handle", "lower_third", "seed",
@@ -23,6 +25,15 @@ def studio():
         from . import timeline_ui
         STUDIO = timeline_ui.Studio(WORK)
     return STUDIO
+
+
+def export_queue():
+    """The one export queue for this editor session."""
+    global QUEUE
+    from . import export_queue as EQ
+    if QUEUE is None:
+        QUEUE = EQ.ExportQueue(WORK)
+    return QUEUE
 
 
 def timeline_post(what, b):
@@ -125,6 +136,8 @@ class H(BaseHTTPRequestHandler):
             if not p.is_file():
                 return self._send(404, {"error": "timeline page missing"})
             return self._send(200, p.read_text(encoding="utf-8").encode("utf-8"), "text/html; charset=utf-8")
+        if u.path == "/api/queue":
+            return self._send(200, {"jobs": export_queue().list()})
         if u.path == "/api/timeline":
             try:
                 return self._send(200, studio().state())
@@ -285,6 +298,13 @@ class H(BaseHTTPRequestHandler):
                 if u.path.endswith("save"):
                     return self._send(200, projects.save(b["name"], b.get("state") or {}, WORK))
                 return self._send(200, {"deleted": projects.delete(b["name"], WORK)})
+            if u.path == "/api/queue/add":
+                b = json.loads(raw or b"{}")
+                return self._send(200, export_queue().add(studio().sess.doc, b.get("name") or ""))
+            if u.path == "/api/queue/run":
+                return self._send(200, export_queue().run())
+            if u.path == "/api/queue/clear":
+                return self._send(200, {"jobs": export_queue().clear()})
             if u.path == "/api/timeline/deliver":
                 from . import timeline as T, timeline_render as R
                 doc = studio().sess.doc

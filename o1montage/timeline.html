@@ -302,6 +302,12 @@ video{width:100%;border-radius:8px;margin-top:8px;background:#000}
         </select>
       </div>
       <div id="safeWrap" style="display:none;margin-top:6px"></div>
+      <div class="card" style="margin-top:8px">
+        <div style="font-size:11px;color:var(--mut);margin-bottom:4px">طابور التصدير</div>
+        <div class="row"><input id="qName" placeholder="اسم التصدير" style="flex:1"><button class="btn" id="qAdd" onclick="queueAdd()">أضف للطابور</button></div>
+        <div id="qList" style="font-size:11px;margin-top:6px"></div>
+        <div class="row" style="margin-top:6px"><button class="btn pri" id="qRun" onclick="queueRun()">نفّذ الطابور</button><button class="btn" id="qClear" onclick="queueClear()">مسح</button></div>
+      </div>
     </div>
   </section>
 </div>
@@ -703,6 +709,38 @@ function drawSafe(){
     ${box({t:s.t,b:s.b,l:s.l,r:s.r},'safe','#8FD6C4')}
     ${box({t:0.14,b:0.26,l:0.08,r:0.18},'caption/UI','#FF8A70')}</div>`;
 }
+
+// ---- export queue: several renders in a row, each with its own name and status ----
+const QST={queued:'في الانتظار',running:'بيرندر…',done:'خلص',error:'خطأ'};
+async function queueRefresh(){
+  try{const r=await (await fetch('/api/queue')).json();const js=r.jobs||[];
+    $('qList').innerHTML=js.length?js.map((j,i)=>`<div style="display:flex;gap:6px;padding:2px 0;border-top:1px solid #12414b">
+      <span style="width:16px;color:var(--mut)">${i+1}</span>
+      <span style="flex:1">${(j.name||'').replace(/[<>&]/g,'')}</span>
+      <span style="color:${j.status==='error'?'#FF8A70':j.status==='done'?'#8FD6C4':'var(--mut)'}">${QST[j.status]||j.status}</span></div>
+      ${j.output?`<div style="font:10px Sans;direction:ltr;color:var(--mut);text-align:left">${j.output.split('/').pop()}</div>`:''}`).join(''):'<div style="color:var(--mut)">الطابور فاضي</div>';
+  }catch(e){}
+}
+async function queueAdd(){
+  const n=$('qName').value.trim();
+  try{await (await fetch('/api/queue/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n})})).json();
+    $('qName').value='';queueRefresh();toast(tr('add'))}catch(e){}
+}
+async function queueRun(){
+  const b=$('qRun');b.disabled=true;
+  try{
+    await (await fetch('/api/queue/run',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).json();
+    const poll=setInterval(async()=>{
+      await queueRefresh();
+      const r=await (await fetch('/api/queue')).json();const js=r.jobs||[];
+      if(js.length&&!js.some(j=>j.status==='queued'||j.status==='running')){clearInterval(poll);b.disabled=false}
+    },800);
+  }catch(e){b.disabled=false}
+}
+async function queueClear(){
+  try{await (await fetch('/api/queue/clear',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).json();queueRefresh()}catch(e){}
+}
+setTimeout(queueRefresh,600);
 
 // ---- waveform: ffmpeg's own luma waveform of the clip ----
 async function doWaveform(){
