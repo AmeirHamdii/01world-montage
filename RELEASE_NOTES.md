@@ -1,3 +1,21 @@
+# v0.44.0
+
+## English
+- Masks (M4): select a picture clip, choose a shape (circle, capsule or rounded), a soft edge and whether to invert it, press apply. The picture is cut to that shape and the track below shows around it.
+- Every mask is drawn by the app itself with ffmpeg's geq, so no asset comes into the repo and there is nothing to licence: the shapes are generated at the project's size and cached under `masks/` next to the render.
+- Nothing is masked unless a shape is chosen, so every existing timeline renders as it did. A mask replaces the clip's alpha, which means a mask and a chroma key on the same clip do not combine yet.
+- `scripts/check_masks.py` is 4 of 4 with real clicks in Chrome: the inspector writes the circle to the server document, the render keeps the clip in the middle (measured 253/0/0) and shows the blue track below beside it (0/0/254).
+- `tests/test_timeline_masks.py` covers the validation, refusing an audio clip, the circle render, and the inverted circle.
+- Not verified yet: a mask over real footage with a subject at the edge (the test source is a flat colour), two masks on stacked clips, and mask plus keyframes in one graph.
+
+## العربية
+- **الأقنعة (M4):** اختار كليب صورة، اختار الشكل (دائرة، كبسولة، مستدير)، نعومة الحافة، ولو عايز تقلبه، واضغط طبّق. الصورة بتتقص على الشكل ده والمسار اللي تحته بيبان حواليها.
+- كل قناع بيتولد جوه البرنامج نفسه بـgeq من ffmpeg، فمفيش أي ملف بره الريبو ومفيش تراخيص: الأشكال بتتولد بمقاس المشروع وبتتخزن في فولدر `masks/` جنب الرندر.
+- مفيش قناع غير لما تختار شكل، فأي تايم لاين موجود بيتصدر زي ما كان. القناع بيستبدل شفافية الكليب، يعني قناع + chroma key على نفس الكليب مش بيتجمعوا لسه.
+- `scripts/check_masks.py` ٤ من ٤ بضغطات حقيقية في Chrome: الخصائص بتكتب الدائرة على مستند السيرفر، والرندر بيسيب الكليب في النص (مقاس 253/0/0) وبيوري المسار الأزرق اللي تحته حواليها (0/0/254).
+- `tests/test_timeline_masks.py` بيغطي التحقق، ورفض كليب صوت، ورندر الدائرة، والدائرة المقلوبة.
+- لسه ما اتأكدش: قناع على لقطة حقيقية فيها جسم عند الحافة (المصدر لون ثابت)، وقناعين على كليبين متراكبين، وقناع مع كيفريمات في نفس الشبكة.
+
 # v0.43.0
 
 ## English

@@ -226,6 +226,11 @@ video{width:100%;border-radius:8px;margin-top:8px;background:#000}
         <div class="row"><label id="lXf">انتقال</label><select id="pXf" style="flex:1"><option value="">بدون</option><option value="dissolve">تلاشي متبادل</option></select></div>
         <div class="row"><label id="lXfD">مدة الانتقال</label><input id="pXfD" type="number" step="0.1" min="0.1" max="3" value="0.5" dir="ltr"></div>
         <div class="row"><button class="btn" style="flex:1" onclick="setXf()">طبّق الانتقال</button></div>
+        <div class="row"><label id="lMk">قناع</label><select id="pMk" style="flex:1"><option value="">بدون</option>
+          <option value="circle">دائرة</option><option value="pill">كبسولة</option><option value="rounded">مستدير</option></select></div>
+        <div class="row"><label id="lMkF">نعومة الحافة</label><input id="pMkF" type="number" step="0.01" min="0" max="0.5" value="0.05" dir="ltr"></div>
+        <div class="row"><label style="display:flex;gap:6px;align-items:center;flex:1"><input type="checkbox" id="pMkI" style="width:auto"> <span id="lMkI">اقلب القناع</span></label></div>
+        <div class="row"><button class="btn" style="flex:1" onclick="setMask()">طبّق القناع</button></div>
         <div class="row"><label id="lMp">حركة جاهزة</label><select id="pMp" style="flex:1">
           <option value="push_in">زوم داخلي هادي</option><option value="push_out">زوم خارجي</option>
           <option value="slide_right">انزلاق لليمين</option><option value="slide_up">انزلاق لفوق</option></select></div>
@@ -587,6 +592,16 @@ async function setXf(){
     await op('set_transition',{cid:c.id,kind:k||null,dur:isFinite(d)?d:0.5});
     const x=clipOf(c.id).xfade||{};
     toast(x.dur?('انتقال '+x.type+' · '+x.dur+'s'):'اتشال الانتقال');
+  }catch(e){}
+}
+
+// ---- masks: a shape drawn by the app itself, so nothing borrowed comes into the repo ----
+async function setMask(){
+  const c=sel?clipOf(sel):null;if(!c)return;
+  const shape=$('pMk').value,f=+$('pMkF').value;
+  try{
+    await op('set_mask',{cid:c.id,shape:shape||null,feather:isFinite(f)?f:0.05,invert:$('pMkI').checked});
+    toast(shape?'القناع: '+shape:'القناع اتشال');
   }catch(e){}
 }
 

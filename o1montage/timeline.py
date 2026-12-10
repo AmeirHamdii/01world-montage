@@ -144,6 +144,12 @@ def check(doc) -> list:
             for t, v in pts:
                 if t < -EPS or t > clip_len(c) + 1e-3:
                     bad.append(f"{c['id']} keyframe outside the clip")
+        mk = c.get("mask") or {}
+        if mk:
+            if mk.get("shape") not in MASK_SHAPES:
+                bad.append(f"{c['id']} has an unknown mask shape")
+            if not (0.0 - EPS <= float(mk.get("feather", 0)) <= 0.5 + EPS):
+                bad.append(f"{c['id']} mask feather is out of range")
         ch = c.get("chroma") or {}
         if ch:
             if ch.get("color") not in CHROMA_COLORS:
@@ -499,6 +505,28 @@ def set_clip_fx(doc, cid, eq=None, denoise=None):
         c["eq"] = {b: float(cur.get(b, 0.0)) for b in EQ_BANDS}
     if denoise is not None:
         c["denoise"] = bool(denoise)
+    return c["id"]
+
+
+MASK_SHAPES = ("circle", "pill", "rounded")
+
+
+def set_mask(doc, cid, shape=None, feather=0.05, invert=False):
+    """Cut the clip's picture to a simple shape drawn here (no borrowed assets). None clears it."""
+    c = _clip(doc, cid)
+    _unlocked(doc, c["track"])
+    if shape is None:
+        c.pop("mask", None)
+        return c["id"]
+    if shape not in MASK_SHAPES:
+        raise TimelineError(f"no mask shape called {shape!r}")
+    f = float(feather)
+    if not (0.0 <= f <= 0.5):
+        raise TimelineError("mask feather is between 0 and 0.5")
+    m = doc["media"].get(c["media"]) or {}
+    if m.get("kind") not in ("video", "image"):
+        raise TimelineError("only a picture clip can carry a mask")
+    c["mask"] = {"shape": shape, "feather": round(f, 4), "invert": bool(invert)}
     return c["id"]
 
 

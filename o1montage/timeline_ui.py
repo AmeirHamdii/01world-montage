@@ -25,7 +25,7 @@ KINDS = {".mp4": "video", ".mov": "video", ".mkv": "video", ".webm": "video", ".
 
 # Edits the page may ask for. Anything else is refused, so a typo in the page cannot reach the engine.
 OPS = ("add_media", "add_track", "set_track", "add_clip", "split", "delete", "move", "set_speed",
-       "trim", "roll", "slip", "slide", "add_marker", "link", "unlink", "set_clip_audio", "set_clip_fx", "set_keyframe", "del_keyframe", "set_transition", "set_chroma", "apply_motion_preset")
+       "trim", "roll", "slip", "slide", "add_marker", "link", "unlink", "set_clip_audio", "set_clip_fx", "set_keyframe", "del_keyframe", "set_transition", "set_chroma", "apply_motion_preset", "set_mask")
 
 
 def work_root(work=None) -> Path:
@@ -172,6 +172,9 @@ class Studio:
 
     def _set_clip_fx(self, doc, a):
         return T.set_clip_fx(doc, a["cid"], a.get("eq"), a.get("denoise"))
+
+    def _set_mask(self, doc, a):
+        return T.set_mask(doc, a["cid"], a.get("shape"), a.get("feather", 0.05), a.get("invert", False))
 
     def _apply_motion_preset(self, doc, a):
         return T.apply_motion_preset(doc, a["cid"], a["name"])

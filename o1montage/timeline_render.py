@@ -34,6 +34,37 @@ def _kf_expr(points, default, tv="on/FPS") -> str:
     return f"if(lt({tv},{pts[0][0]:.6f}),{pts[0][1]:.6f},{expr})"
 
 
+def _mask_expr(shape, w, h, feather) -> str:
+    """Distance to the shape's edge, turned into a 0..255 alpha with a soft edge."""
+    cx, cy = w / 2.0, h / 2.0
+    if shape == "circle":
+        d = f"hypot((X-{cx:.1f})/{w / 2.0:.1f},(Y-{cy:.1f})/{h / 2.0:.1f})"
+    elif shape == "pill":
+        r = w / 2.0
+        d = (f"hypot(abs(X-{cx:.1f}),max(0,abs(Y-{cy:.1f})-{max(0.0, h / 2.0 - r):.1f}))/{r:.1f}")
+    else:
+        r = 0.16 * min(w, h)
+        d = (f"hypot(max(0,abs(X-{cx:.1f})-{w / 2.0 - r:.1f}),max(0,abs(Y-{cy:.1f})-{h / 2.0 - r:.1f}))/{r:.1f}")
+    soft = max(0.002, float(feather))
+    return f"255*clip((1-({d}))/{soft:.4f},0,1)"
+
+
+def mask_png(shape, w, h, feather, invert, cache_dir) -> Path:
+    """Write (once) the alpha mask for a shape as a grayscale PNG, drawn by ffmpeg itself."""
+    cache_dir = Path(cache_dir)
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    tag = f"{shape}-{w}x{h}-{float(feather):.4f}-{int(bool(invert))}"
+    out = cache_dir / f"mask-{tag}.png"
+    if out.is_file():
+        return out
+    a = _mask_expr(shape, w, h, feather)
+    if invert:
+        a = f"255-({a})"
+    run([ffmpeg(), "-y", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", f"color=c=black:s={w}x{h}",
+         "-vf", f"format=gray,geq=lum='{a}'", "-frames:v", "1", str(out)])
+    return out
+
+
 def _chroma(c) -> str:
     """A colorkey on the clip's picture, so the track below shows through the flat colour."""
     ch = c.get("chroma") or {}
@@ -122,11 +153,25 @@ def build(doc: dict, out, crf=20) -> list:
                       + f"adelay={ms}|{ms}[a{i}]")
             alabels.append(i)
             per_track.setdefault(c["track"], []).append(i)
+    # one grayscale mask per shape used, added as an extra input after the media
+    masks = {}
+    for c in clips:
+        mk = c.get("mask") or {}
+        if mk and c["track"] in vorder:
+            masks[c["id"]] = mask_png(mk["shape"], w, h, mk.get("feather", 0.05), mk.get("invert", False),
+                                      Path(out).parent / "masks")
+    mask_index = {}
+    nxt_i = len(inputs)
+    for cid, path in masks.items():
+        mask_index[cid] = nxt_i
+        nxt_i += 1
     cmd = [ffmpeg(), "-y", "-hide_banner", "-loglevel", "error"]
     for m, c in inputs:
         if m["kind"] == "image":
             cmd += ["-loop", "1", "-t", f"{T.clip_len(c):.6f}"]
         cmd += ["-i", str(m["path"])]
+    for path in masks.values():
+        cmd += ["-loop", "1", "-i", str(path)]
     chain = list(vf) + list(af)
     chain.append(f"color=c=black:s={w}x{h}:r={fps}:d={dur:.6f},format=yuva420p[base0]")
     prev = "base0"
@@ -140,7 +185,11 @@ def build(doc: dict, out, crf=20) -> list:
         else:
             pos = ""
         end = T.clip_end(c) + tail.get(c["id"], 0.0)
-        chain.append(f"[{prev}][v{i}]overlay=eof_action=pass:format=auto{pos}:enable='between(t,{c['start']:.6f},{end:.6f})'[base{n + 1}]")
+        src = f"v{i}"
+        if c["id"] in mask_index:
+            chain.append(f"[{src}][{mask_index[c['id']]}:v]alphamerge[m{i}]")
+            src = f"m{i}"
+        chain.append(f"[{prev}][{src}]overlay=eof_action=pass:format=auto{pos}:enable='between(t,{c['start']:.6f},{end:.6f})'[base{n + 1}]")
         prev = f"base{n + 1}"
     chain.append(f"[{prev}]format=yuv420p[vout]")
     if alabels:
