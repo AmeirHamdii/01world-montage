@@ -82,6 +82,16 @@ def _wheels(c) -> str:
     return f"lutrgb={':'.join(parts)}," if parts else ""
 
 
+def _secondary(c) -> str:
+    """One colour band corrected on its own, through ffmpeg's huesaturation with that band's flag."""
+    s = c.get("secondary") or {}
+    if not s:
+        return ""
+    flag = T._SECONDARY_FLAG.get(s.get("band"), "a")
+    return (f"huesaturation=colors={flag}:hue={float(s.get('hue', 0)):.3f}:saturation={float(s.get('saturation', 0)):.4f}:"
+            f"intensity={float(s.get('intensity', 0)):.4f}:strength={float(s.get('strength', 100)):.1f},")
+
+
 def _curve(c) -> str:
     """The luma curve as ffmpeg's curves filter: three handles between the fixed ends."""
     cv = c.get("curve") or {}
@@ -161,7 +171,7 @@ def build(doc: dict, out, crf=20) -> list:
         if t["kind"] == "video":
             if m["kind"] == "image":
                 vf.append(f"[{i}:v]scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps={fps},"
-                          f"format=yuva420p,{_grade(c)}{_wheels(c)}{_curve(c)}{_chroma(c)}trim=duration={T.clip_len(c):.6f},setpts=PTS-STARTPTS+{c['start']:.6f}/TB,format=yuva420p[v{i}]")
+                          f"format=yuva420p,{_grade(c)}{_wheels(c)}{_secondary(c)}{_curve(c)}{_chroma(c)}trim=duration={T.clip_len(c):.6f},setpts=PTS-STARTPTS+{c['start']:.6f}/TB,format=yuva420p[v{i}]")
                 vlabels.append((i, c))
             elif m["kind"] == "video":
                 kf = c.get("kf") or {}
@@ -178,6 +188,7 @@ def build(doc: dict, out, crf=20) -> list:
                               f"scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps={fps},format=yuva420p,"
                               + _grade(c)
                               + _wheels(c)
+                              + _secondary(c)
                               + _curve(c)
                               + _chroma(c)
                               + (f"fade=t=in:st={c['start']:.6f}:d={fade_in[c['id']]:.6f}:alpha=1," if c["id"] in fade_in else "")

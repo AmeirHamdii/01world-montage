@@ -1,3 +1,21 @@
+# v0.49.0
+
+## English
+- Secondary correction (M5): pick a colour band (reds, yellows, greens, cyans, blues, magentas or all) and shift its hue, its saturation or its brightness, and only that band moves. The blue clip in the check turns grey while the red clip next to it is untouched.
+- The band is corrected with ffmpeg's huesaturation at full strength (its default of 1 means one percent, which is why the first attempt looked like it did nothing).
+- Order on the clip: grade, wheels, secondary, luma curve, then the key or the mask. Defaults clear it, so a clip with no secondary renders as before.
+- `scripts/check_secondary.py` is 4 of 4 with real clicks in Chrome: the inspector writes band blues with saturation -1, the blue clip renders at 104/104/104 and the red one at 168/50/49.
+- `tests/test_timeline_secondary.py` covers the validation, an empty correction clearing itself, the chosen band changing while the other clip stays put, and a hue shift moving the band.
+- Not verified yet: a band picked from a real shot (these are flat colours), a soft-edged selection that follows a subject, and a log shot converted to Rec.709.
+
+## العربية
+- **التصحيح الثانوي (M5):** اختار نطاق لون (أحمر، أصفر، أخضر، سماوي، أزرق، موف، أو الكل) وحرّك درجته أو تشبّعه أو سطوعه، والنطاق ده بس هو اللي بيتحرك. الكليب الأزرق في الفحص بقى رمادي والكليب الأحمر اللي جنبه ما اتغيرش.
+- النطاق بيتصلّح بـhuesaturation بتاع ffmpeg على أقصى قوة (القيمة الافتراضية 1 معناها 1%، وده اللي خلّى أول محاولة تبان كأنها مش شغالة).
+- الترتيب على الكليب: تصحيح، عجلات، ثانوي، منحنى سطوع، وبعدين المفتاح أو القناع. القيم الفاضية بتشيله، فالكليب من غير ثانوي بيتصدر زي الأول.
+- `scripts/check_secondary.py` ٤ من ٤ بضغطات حقيقية في Chrome: الخصائص بتكتب نطاق أزرق بتشبّع ‎-1‎، والكليب الأزرق بيطلع 104/104/104 والأحمر 168/50/49.
+- `tests/test_timeline_secondary.py` بيغطي التحقق، والتصحيح الفاضي بيشيل نفسه، والنطاق المختار بيتغير والتاني ثابت، وإزاحة الدرجة بتحرّك النطاق.
+- لسه ما اتأكدش: نطاق متختار من لقطة حقيقية (دول ألوان ثابتة)، وتحديد بحافة ناعمة يتبع جسم، ولقطة Log بتتحول لـRec.709.
+
 # v0.48.0
 
 ## English

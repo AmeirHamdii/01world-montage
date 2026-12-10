@@ -144,6 +144,14 @@ def check(doc) -> list:
             for t, v in pts:
                 if t < -EPS or t > clip_len(c) + 1e-3:
                     bad.append(f"{c['id']} keyframe outside the clip")
+        sec = c.get("secondary") or {}
+        if sec:
+            if sec.get("band") not in SECONDARY_BANDS:
+                bad.append(f"{c['id']} has an unknown secondary band")
+            for k, (lo, hi) in {"hue": (-180.0, 180.0), "saturation": (-1.0, 1.0), "intensity": (-1.0, 1.0),
+                                "strength": (0.0, 100.0)}.items():
+                if not (lo - EPS <= float(sec.get(k, 0)) <= hi + EPS):
+                    bad.append(f"{c['id']} secondary {k} is out of range")
         wh = c.get("wheels") or {}
         for what, chans in wh.items():
             if what not in WHEEL_RANGES:
@@ -526,6 +534,34 @@ def set_clip_fx(doc, cid, eq=None, denoise=None):
         c["eq"] = {b: float(cur.get(b, 0.0)) for b in EQ_BANDS}
     if denoise is not None:
         c["denoise"] = bool(denoise)
+    return c["id"]
+
+
+SECONDARY_BANDS = ("reds", "yellows", "greens", "cyans", "blues", "magentas", "all")
+_SECONDARY_FLAG = {"reds": "r", "yellows": "y", "greens": "g", "cyans": "c", "blues": "b", "magentas": "m", "all": "a"}
+
+
+def set_secondary(doc, cid, band=None, hue=0.0, saturation=0.0, intensity=0.0, strength=100.0):
+    """Correct one colour band only: shift its hue, its saturation or its brightness. band=None clears it."""
+    c = _clip(doc, cid)
+    _unlocked(doc, c["track"])
+    if band is None:
+        c.pop("secondary", None)
+        return c["id"]
+    if band not in SECONDARY_BANDS:
+        raise TimelineError(f"no colour band called {band!r}")
+    vals = {"hue": float(hue), "saturation": float(saturation), "intensity": float(intensity), "strength": float(strength)}
+    for k, v in vals.items():
+        lo, hi = ({"hue": (-180.0, 180.0), "saturation": (-1.0, 1.0), "intensity": (-1.0, 1.0), "strength": (0.0, 100.0)})[k]
+        if not (lo - EPS <= v <= hi + EPS):
+            raise TimelineError(f"{k} must be between {lo} and {hi}")
+    if all(abs(vals[k]) < EPS for k in ("hue", "saturation", "intensity")):
+        c.pop("secondary", None)
+        return c["id"]
+    m = doc["media"].get(c["media"]) or {}
+    if m.get("kind") not in ("video", "image"):
+        raise TimelineError("only a picture clip can carry a secondary correction")
+    c["secondary"] = {"band": band, **{k: round(v, 4) for k, v in vals.items()}}
     return c["id"]
 
 
