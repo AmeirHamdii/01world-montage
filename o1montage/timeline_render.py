@@ -62,6 +62,15 @@ def build(doc: dict, out, crf=20) -> list:
     tracks = {t["id"]: t for t in doc["tracks"]}
     vorder = [t["id"] for t in doc["tracks"] if t["kind"] == "video"]
     clips = sorted(doc["clips"], key=lambda c: (vorder.index(c["track"]) if c["track"] in vorder else 99, c["start"]))
+    # a dissolve: the outgoing clip runs `dur` longer from its source, and the incoming one fades in over its first `dur`
+    fade_in = {}                       # cid -> seconds of alpha ramp at the head
+    tail = {}                          # cid -> extra seconds drawn past the clip end
+    for c in clips:
+        nxt = T.xfade_pair(doc, c["id"])
+        if nxt is not None:
+            d = float(c["xfade"]["dur"])
+            tail[c["id"]] = d
+            fade_in[nxt["id"]] = d
     for c in clips:
         m = doc["media"][c["media"]]
         t = tracks[c["track"]]
@@ -77,14 +86,16 @@ def build(doc: dict, out, crf=20) -> list:
                 if kf.get("scale") or kf.get("x") or kf.get("y"):
                     # animated: the frame is drawn at half size on the canvas, then zoompan scales and moves it
                     z = _kf_expr(kf.get("scale"), 1.0, f"on/{float(fps):.6f}")
-                    vf.append(f"[{i}:v]trim=start={c['in']:.6f}:end={c['out']:.6f},setpts=(PTS-STARTPTS)/{c['speed']:.6f},"
+                    vf.append(f"[{i}:v]trim=start={c['in']:.6f}:end={c['out'] + tail.get(c['id'], 0.0) * float(c['speed']):.6f},setpts=(PTS-STARTPTS)/{c['speed']:.6f},"
                               f"scale={max(2, w // 2)}:{max(2, h // 2)}:force_original_aspect_ratio=decrease,"
                               f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color=black@0,setsar=1,fps={fps},format=yuva420p,"
                               f"zoompan=z='2*({z})':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={w}x{h}:fps={fps},"
                               f"setpts=PTS-STARTPTS+{c['start']:.6f}/TB,format=yuva420p[v{i}]")
                 else:
-                    vf.append(f"[{i}:v]trim=start={c['in']:.6f}:end={c['out']:.6f},setpts=(PTS-STARTPTS)/{c['speed']:.6f}+{c['start']:.6f}/TB,"
-                              f"scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps={fps},format=yuva420p[v{i}]")
+                    vf.append(f"[{i}:v]trim=start={c['in']:.6f}:end={c['out'] + tail.get(c['id'], 0.0) * float(c['speed']):.6f},setpts=(PTS-STARTPTS)/{c['speed']:.6f}+{c['start']:.6f}/TB,"
+                              f"scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps={fps},format=yuva420p,"
+                              + (f"fade=t=in:st={c['start']:.6f}:d={fade_in[c['id']]:.6f}:alpha=1," if c["id"] in fade_in else "")
+                              + f"trim=duration={T.clip_len(c) + tail.get(c['id'], 0.0):.6f}[v{i}]")
                 vlabels.append((i, c))
         if m["kind"] in ("video", "audio") and not t["muted"] and has_audio(m["path"]):
             ms = int(round(c["start"] * 1000))
@@ -118,7 +129,8 @@ def build(doc: dict, out, crf=20) -> list:
             pos = f":x='{x}':y='{y}'"
         else:
             pos = ""
-        chain.append(f"[{prev}][v{i}]overlay=eof_action=pass{pos}:enable='between(t,{c['start']:.6f},{T.clip_end(c):.6f})'[base{n + 1}]")
+        end = T.clip_end(c) + tail.get(c["id"], 0.0)
+        chain.append(f"[{prev}][v{i}]overlay=eof_action=pass{pos}:enable='between(t,{c['start']:.6f},{end:.6f})'[base{n + 1}]")
         prev = f"base{n + 1}"
     chain.append(f"[{prev}]format=yuv420p[vout]")
     if alabels:

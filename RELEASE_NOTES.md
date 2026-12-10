@@ -1,3 +1,21 @@
+# v0.41.0
+
+## English
+- Transitions (M4): select a clip, pick "dissolve" and a length, press apply. The clip dissolves into the one that starts exactly where it ends on the same track, and the inspector clears it again with "none".
+- The dissolve borrows the extra frames from the outgoing clip's own source: the picture keeps running past the cut for the length of the transition while the incoming clip fades up from transparent, so the two are mixed rather than faded through black.
+- It refuses what it cannot do: no clip right after it, a length over half the shorter clip, an unknown kind, or a source with no frames left to cover the overlap. A transition whose neighbour has moved away is ignored by the render instead of breaking the timeline.
+- `scripts/check_transitions.py` is 6 of 6 with real clicks in Chrome: the inspector writes the dissolve to the server document, and the render is red before the cut, mixed in the middle (measured 119/0/135 between red and blue) and blue after it.
+- `tests/test_timeline_transitions.py` covers the neighbour rule, the length limit, the missing-frames refusal, and a real render whose middle frame is a mix of both clips.
+- Not verified yet: a transition on an animated clip (keyframes plus dissolve in one graph), audio across a transition (the sound still cuts at the clip boundary), and any kind other than the dissolve.
+
+## العربية
+- **الانتقالات (M4):** اختار كليب، اختار "تلاشي متبادل" والمدة، واضغط طبّق. الكليب بيتلاشى في اللي بيبدأ بالظبط عند نهايته على نفس المسار، و"بدون" بتشيله.
+- التلاشي بياخد الفريمات الزيادة من مصدر الكليب الخارج نفسه: الصورة بتكمل بعد نقطة القص بمقدار مدة الانتقال والكليب الجاي بيظهر من شفاف، فالاتنين بيتخلطوا مش بيتلاشوا على أسود.
+- بيرفض اللي مش قادر عليه: مفيش كليب بعده، مدة أكبر من نص أقصر كليب، نوع مش معروف، أو مصدر مبقى فيه فريمات تغطي التداخل. والانتقال اللي جاره اتشال بيتجاهله الرندر بدل ما يوقّع التايم لاين.
+- `scripts/check_transitions.py` بقى ٦ من ٦ بضغطات حقيقية في Chrome: الخصائص بتكتب التلاشي على مستند السيرفر، والرندر أحمر قبل القص، مخلوط في النص (مقاس 119/0/135 بين الأحمر والأزرق)، وأزرق بعده.
+- `tests/test_timeline_transitions.py` بيغطي شرط الجار، وحد المدة، ورفض الفريمات الناقصة، ورندر حقيقي فريمه اللي في النص خليط من الكليبين.
+- لسه ما اتأكدش: انتقال على كليب متحرك (كيفريمات + تلاشي في نفس الشبكة)، والصوت عبر الانتقال (الصوت لسه بيقطع عند حدود الكليب)، وأي نوع غير التلاشي المتبادل.
+
 # v0.40.0
 
 ## English

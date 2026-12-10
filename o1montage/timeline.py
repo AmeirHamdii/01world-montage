@@ -144,6 +144,12 @@ def check(doc) -> list:
             for t, v in pts:
                 if t < -EPS or t > clip_len(c) + 1e-3:
                     bad.append(f"{c['id']} keyframe outside the clip")
+        x = c.get("xfade") or {}
+        if x:
+            if x.get("type") not in XFADE_KINDS:
+                bad.append(f"{c['id']} has an unknown transition")
+            if not (EPS < float(x.get("dur", 0) or 0) <= clip_len(c) / 2 + 1e-6):
+                bad.append(f"{c['id']} transition length is out of range")
         for band, v in (c.get("eq") or {}).items():
             if band not in EQ_BANDS or not (-24.0 - EPS <= float(v) <= 24.0 + EPS):
                 bad.append(f"{c['id']} bad EQ {band}")
@@ -485,6 +491,48 @@ def set_clip_fx(doc, cid, eq=None, denoise=None):
         c["eq"] = {b: float(cur.get(b, 0.0)) for b in EQ_BANDS}
     if denoise is not None:
         c["denoise"] = bool(denoise)
+    return c["id"]
+
+
+XFADE_KINDS = ("dissolve",)
+
+
+def xfade_pair(doc, cid):
+    """The next clip this clip dissolves into, or None. It has to start exactly where this one ends, on the same track."""
+    c = _clip(doc, cid)
+    x = c.get("xfade") or {}
+    if not x or float(x.get("dur", 0) or 0) <= 0:
+        return None
+    nxt = [o for o in doc["clips"] if o["track"] == c["track"] and o["id"] != c["id"]
+           and abs(o["start"] - clip_end(c)) <= 1e-4]
+    return nxt[0] if len(nxt) == 1 else None
+
+
+def set_transition(doc, cid, kind=None, dur=0.0):
+    """Dissolve out of this clip into the one right after it. None clears it. The extra frames come from the source."""
+    c = _clip(doc, cid)
+    _unlocked(doc, c["track"])
+    if kind is None:
+        c.pop("xfade", None)
+        return c["id"]
+    if kind not in XFADE_KINDS:
+        raise TimelineError(f"unknown transition {kind!r}")
+    d = float(dur)
+    if d <= EPS:
+        raise TimelineError("a transition needs a length")
+    nxt = [o for o in doc["clips"] if o["track"] == c["track"] and o["id"] != c["id"]
+           and abs(o["start"] - clip_end(c)) <= 1e-4]
+    if len(nxt) != 1:
+        raise TimelineError("a transition needs exactly one clip right after this one on the same track")
+    if d > min(clip_len(c), clip_len(nxt[0])) / 2 + 1e-6:
+        raise TimelineError("a transition is at most half of the shorter clip")
+    m = doc["media"].get(c["media"]) or {}
+    need = c["out"] + d * float(c.get("speed", 1.0))
+    if m.get("kind") != "video":
+        raise TimelineError("only a video clip can carry a transition")
+    if m.get("dur") and need > float(m["dur"]) + 1e-3:
+        raise TimelineError("the source has no frames left for the extra seconds of a transition")
+    c["xfade"] = {"type": kind, "dur": round(d, 4)}
     return c["id"]
 
 
