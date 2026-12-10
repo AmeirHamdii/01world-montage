@@ -291,6 +291,11 @@ class H(BaseHTTPRequestHandler):
                 out = WORK / "renders" / f"deliver-{int(time.time())}.mp4"
                 out.parent.mkdir(parents=True, exist_ok=True)
                 return self._send(200, R.deliver(doc, out))
+            if u.path == "/api/timeline/waveform":
+                from . import timeline_render as R
+                b = json.loads(raw or b"{}")
+                out = WORK / "scopes" / f"wave-{int(time.time() * 1000)}.png"
+                return self._send(200, {"path": R.waveform(studio().sess.doc, b["cid"], out, float(b.get("seconds", 2)))})
             if u.path == "/api/timeline/scopes":
                 from . import timeline_render as R
                 b = json.loads(raw or b"{}")

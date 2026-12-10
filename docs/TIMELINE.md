@@ -71,3 +71,4 @@ Start the editor (`01world-montage ui`) and open `/timeline`, or press **Timelin
 - **عجلات اللون:** ظلال/إضاءة/جاما لكل قناة (R وG وB) بتتطبق في lutrgb واحد لكل قناة، بعد التصحيح وقبل المنحنى والقناع. القيم الأصلية 0/1/1 = هوية. الفحص: `python scripts/check_wheels.py`.
 - **التصحيح الثانوي:** اختار نطاق لون من الخصائص (أحمر/أصفر/أخضر/سماوي/أزرق/موف/الكل) وحدد إزاحة الدرجة والتشبّع والسطوع، والنطاق ده بس بيتغير (بـhuesaturation على قوة 100). بيشتغل بعد العجلات وقبل المنحنى. الفحص: `python scripts/check_secondary.py`.
 - **لقطة Log:** من الخصائص اختار "S-Log3 → Rec.709" واضغط "طبّق التحويل" — معكوس معادلة S-Log3 بعديه منحنى BT.709 لكل قناة (مفيش zscale في البناء، فالحساب lutrgb من المعادلة). مطفية افتراضياً. الفحص: `python scripts/check_transfer.py`.
+- **Waveform:** زرار جنب Scopes بيرسم waveform السطوع (فلتر waveform بتاع ffmpeg) للكليب المختار كصورة في اللوحة. الفحص: `python scripts/check_scopes.py`.

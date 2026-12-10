@@ -308,6 +308,21 @@ def render(doc: dict, out) -> Path:
     return out
 
 
+def waveform(doc: dict, cid, out, seconds=2.0) -> str:
+    """Write a luma waveform of the clip's picture as a PNG (ffmpeg's own waveform filter)."""
+    c = T.clip_of(doc, cid)
+    m = doc["media"][c["media"]]
+    if m.get("kind") not in ("video", "image"):
+        raise T.TimelineError("a waveform needs a picture clip")
+    span = max(0.1, min(T.clip_len(c), float(seconds)))
+    out = Path(out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    run([ffmpeg(), "-y", "-hide_banner", "-loglevel", "error", "-ss", f"{c['in']:.6f}", "-t", f"{span:.6f}",
+         "-i", str(m["path"]), "-vf", "waveform=mode=column:components=1:envelope=0,format=rgb24",
+         "-frames:v", "1", str(out)])
+    return str(out)
+
+
 def scopes(doc: dict, cid, seconds=2.0) -> dict:
     """Measure a clip's picture the way ffmpeg does: luma and chroma min/avg/max, plus a 16-bin luma histogram."""
     c = T.clip_of(doc, cid)

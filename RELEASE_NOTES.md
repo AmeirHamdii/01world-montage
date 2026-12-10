@@ -1,3 +1,17 @@
+# v0.51.0
+
+## English
+- Waveform (M5, finishing the scopes): a second button beside "Scopes" draws ffmpeg's own luma waveform of the selected clip as a picture in the panel, so a ramp, a clipped highlight or a crushed shadow can be seen rather than guessed at.
+- The numbers and the waveform come from the same file and the same pass, and the check confirms the image really loads at 320x256 rather than only that a URL was built.
+- `scripts/check_scopes.py` is now 6 of 6 with real clicks in Chrome.
+- Not verified yet: a waveform of the finished timeline (this measures the clip's source), and separate red/green/blue waveforms.
+
+## العربية
+- **الـWaveform (M5، تكميل الـScopes):** زرار تاني جنب "Scopes" بيرسم waveform السطوع بتاع ffmpeg نفسه للكليب المختار كصورة في اللوحة، فالتدرّج أو الإضاءة المحروقة أو الظل المتخنق بيتشافوا مش بيتخمّنوا.
+- الأرقام والـwaveform من نفس الملف ونفس المرور، والفحص بيتأكد إن الصورة اتحمّلت فعلاً بمقاس 320×256 مش بس إن اللينك اتبنى.
+- `scripts/check_scopes.py` بقى ٦ من ٦ بضغطات حقيقية في Chrome.
+- لسه ما اتأكدش: waveform للتايم لاين النهائي (ده بيقيس مصدر الكليب)، وwaveform منفصل للأحمر والأخضر والأزرق.
+
 # v0.50.0
 
 ## English

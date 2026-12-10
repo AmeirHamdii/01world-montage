@@ -108,6 +108,14 @@ def main():
                       abs(ymin - tmin) < 1.01 and abs(ymax - tmax) < 1.01 and abs(yavg - tavg) < 1.01,
                       f"panel {ymin}/{yavg}/{ymax} vs ffmpeg {tmin}/{tavg}/{tmax}")
 
+            # the waveform button draws ffmpeg's own waveform of the same clip
+            page.click("text=Waveform")
+            page.wait_for_selector("#wfInfo img", timeout=30000)
+            page.wait_for_timeout(600)
+            src_img = page.evaluate("document.querySelector('#wfInfo img').src")
+            check("the waveform image is served", "/file?path=" in src_img, src_img[-60:])
+            size = page.evaluate("()=>{const i=document.querySelector('#wfInfo img');return {w:i.naturalWidth,h:i.naturalHeight}}")
+            check("the waveform image really loaded", size["w"] > 100 and size["h"] > 50, str(size))
             page.screenshot(path=str(shots / "m5_scopes_ui.png"))
             br.close()
     finally:
