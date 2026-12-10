@@ -230,6 +230,9 @@ video{width:100%;border-radius:8px;margin-top:8px;background:#000}
         <div class="row"><label id="lGrC">تباين</label><input id="pGrC" type="number" step="0.05" min="0.3" max="2.5" value="1" dir="ltr"></div>
         <div class="row"><label id="lGrS">تشبّع</label><input id="pGrS" type="number" step="0.05" min="0" max="2" value="1" dir="ltr"></div>
         <div class="row"><label id="lGrW">حرارة</label><input id="pGrW" type="number" step="0.05" min="-1" max="1" value="0" dir="ltr"></div>
+        <div class="row"><label id="lTr">لقطة Log</label><select id="pTr" style="flex:1"><option value="">بدون</option>
+          <option value="slog3">S-Log3 → Rec.709</option></select></div>
+        <div class="row"><button class="btn" style="flex:1" onclick="setTransfer()">طبّق التحويل</button></div>
         <div class="row"><label id="lSec">تصحيح ثانوي</label><select id="pSec" style="flex:1"><option value="">بدون</option>
           <option value="reds">أحمر</option><option value="yellows">أصفر</option><option value="greens">أخضر</option>
           <option value="cyans">سماوي</option><option value="blues">أزرق</option><option value="magentas">موف</option>
@@ -625,6 +628,15 @@ async function setXf(){
     await op('set_transition',{cid:c.id,kind:k||null,dur:isFinite(d)?d:0.5});
     const x=clipOf(c.id).xfade||{};
     toast(x.dur?('انتقال '+x.type+' · '+x.dur+'s'):'اتشال الانتقال');
+  }catch(e){}
+}
+
+// ---- log: convert an S-Log3 shot to Rec.709 ----
+async function setTransfer(){
+  const c=sel?clipOf(sel):null;if(!c)return;
+  try{
+    await op('set_transfer',{cid:c.id,kind:$('pTr').value||null});
+    toast($('pTr').value?('التحويل: '+$('pTr').value):'التحويل اتشال');
   }catch(e){}
 }
 

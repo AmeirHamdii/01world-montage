@@ -1,3 +1,21 @@
+# v0.50.0
+
+## English
+- Log to Rec.709 (M5): pick "S-Log3 → Rec.709" on a clip and the render converts it, using the documented S-Log3 inverse followed by the BT.709 curve, per channel. It is off by default, so nothing changes for a clip that was not shot in log.
+- There is no zscale in this ffmpeg build, so the conversion is a lutrgb computed from the formula rather than a colour-managed transform. The test does not compare the app with itself: it works out what S-Log3 code 104 (18% grey) should become from the published equation and checks the render lands there (within 8 of 255).
+- The order on the clip is now: transfer, grade, wheels, secondary, luma curve, then the key or the mask.
+- `scripts/check_transfer.py` is 4 of 4 with real clicks in Chrome: a flat log ramp that arrives at 58..104 in the shadows renders with the shadows still at 58 and the highlights at 194, so the shot opens up without crushing.
+- `tests/test_timeline_transfer.py` covers the validation, the formula check above, and that a clip with no transfer renders untouched.
+- Not verified yet: real S-Log3 footage from a camera, V-Log and C-Log (only S-Log3 is defined), and a shot that needs the exposure lifted after the conversion.
+
+## العربية
+- **من Log لـRec.709 (M5):** اختار "S-Log3 → Rec.709" على الكليب والرندر بيحوّله بمعكوس معادلة S-Log3 المنشورة وبعدها منحنى BT.709، لكل قناة. مطفية افتراضياً، فالكليب اللي مش متصوّر log زي ما هو.
+- مفيش zscale في بناء ffmpeg اللي عندنا، فالتحويل lutrgb محسوب من المعادلة مش تحويل بإدارة لون. والتست مش بيقارن البرنامج بنفسه: بيحسب قيمة كود 104 (الرمادي 18%) من المعادلة المنشورة ويتأكد إن الرندر واقف هناك (فرق أقل من 8 من 255).
+- الترتيب على الكليب بقى: التحويل، التصحيح، العجلات، الثانوي، منحنى السطوع، وبعدين المفتاح أو القناع.
+- `scripts/check_transfer.py` ٤ من ٤ بضغطات حقيقية في Chrome: تدرّج log مسطّح بيوصل 58..104 في الظلال، طلع الظلال لسه 58 والإضاءة 194، يعني اللقطة اتفتحت من غير ما الظل يتخنق.
+- `tests/test_timeline_transfer.py` بيغطي التحقق، وفحص المعادلة اللي فوق، والكليب اللي من غير تحويل بيتصدر زي ما هو.
+- لسه ما اتأكدش: لقطة S-Log3 حقيقية من كاميرا، وV-Log وC-Log (المعرّف S-Log3 بس)، ولقطة محتاجة رفع تعريض بعد التحويل.
+
 # v0.49.0
 
 ## English

@@ -82,6 +82,21 @@ def _wheels(c) -> str:
     return f"lutrgb={':'.join(parts)}," if parts else ""
 
 
+SLOG3_TO_LINEAR = "0.19*pow(10,({v}*1023-420)/261.5)-0.01"
+
+
+def _transfer(c) -> str:
+    """S-Log3 to Rec.709: the documented S-Log3 inverse, then the BT.709 OETF, per channel."""
+    if c.get("transfer") != "slog3":
+        return ""
+    parts = []
+    for ch in ("r", "g", "b"):
+        lin = f"clip({SLOG3_TO_LINEAR.format(v='val/255')},0,1)"
+        enc = f"if(gte({lin},0.018),1.099*pow({lin},0.45)-0.099,4.5*({lin}))"
+        parts.append(f"{ch}='clip(255*({enc}),0,255)'")
+    return f"lutrgb={':'.join(parts)},"
+
+
 def _secondary(c) -> str:
     """One colour band corrected on its own, through ffmpeg's huesaturation with that band's flag."""
     s = c.get("secondary") or {}
@@ -171,7 +186,7 @@ def build(doc: dict, out, crf=20) -> list:
         if t["kind"] == "video":
             if m["kind"] == "image":
                 vf.append(f"[{i}:v]scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps={fps},"
-                          f"format=yuva420p,{_grade(c)}{_wheels(c)}{_secondary(c)}{_curve(c)}{_chroma(c)}trim=duration={T.clip_len(c):.6f},setpts=PTS-STARTPTS+{c['start']:.6f}/TB,format=yuva420p[v{i}]")
+                          f"format=yuva420p,{_transfer(c)}{_grade(c)}{_wheels(c)}{_secondary(c)}{_curve(c)}{_chroma(c)}trim=duration={T.clip_len(c):.6f},setpts=PTS-STARTPTS+{c['start']:.6f}/TB,format=yuva420p[v{i}]")
                 vlabels.append((i, c))
             elif m["kind"] == "video":
                 kf = c.get("kf") or {}
@@ -186,6 +201,7 @@ def build(doc: dict, out, crf=20) -> list:
                 else:
                     vf.append(f"[{i}:v]trim=start={c['in']:.6f}:end={c['out'] + tail.get(c['id'], 0.0) * float(c['speed']):.6f},setpts=(PTS-STARTPTS)/{c['speed']:.6f}+{c['start']:.6f}/TB,"
                               f"scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps={fps},format=yuva420p,"
+                              + _transfer(c)
                               + _grade(c)
                               + _wheels(c)
                               + _secondary(c)

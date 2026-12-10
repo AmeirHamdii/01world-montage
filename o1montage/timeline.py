@@ -144,6 +144,8 @@ def check(doc) -> list:
             for t, v in pts:
                 if t < -EPS or t > clip_len(c) + 1e-3:
                     bad.append(f"{c['id']} keyframe outside the clip")
+        if c.get("transfer") not in (None, *TRANSFERS):
+            bad.append(f"{c['id']} has an unknown transfer")
         sec = c.get("secondary") or {}
         if sec:
             if sec.get("band") not in SECONDARY_BANDS:
@@ -534,6 +536,25 @@ def set_clip_fx(doc, cid, eq=None, denoise=None):
         c["eq"] = {b: float(cur.get(b, 0.0)) for b in EQ_BANDS}
     if denoise is not None:
         c["denoise"] = bool(denoise)
+    return c["id"]
+
+
+TRANSFERS = ("slog3",)
+
+
+def set_transfer(doc, cid, kind=None):
+    """Convert a log shot to Rec.709 on the clip. kind=None clears it. Only S-Log3 is defined so far."""
+    c = _clip(doc, cid)
+    _unlocked(doc, c["track"])
+    if kind is None:
+        c.pop("transfer", None)
+        return c["id"]
+    if kind not in TRANSFERS:
+        raise TimelineError(f"no transfer called {kind!r}")
+    m = doc["media"].get(c["media"]) or {}
+    if m.get("kind") not in ("video", "image"):
+        raise TimelineError("only a picture clip can be converted")
+    c["transfer"] = kind
     return c["id"]
 
 
