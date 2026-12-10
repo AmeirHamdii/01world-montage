@@ -120,11 +120,41 @@ def main():
             track = [t for t in doc["tracks"] if t["id"] == "A1"][0]
             check("the mixer fader moves the track level", track["gain"] <= -3.5, f"A1 gain={track['gain']} dB")
 
+            # ducking: the voice track and a music track that gives way
+            a2 = made_id(post(base + "/api/timeline/op", {"op": "add_track", "args": {"kind": "audio"}}))
+            post(base + "/api/timeline/op", {"op": "add_clip", "args": {"track": a2, "media": mid, "start": 0, "t_in": 0, "t_out": 4, "mode": "overwrite"}})
+            page.evaluate("api('/api/timeline').then(s=>setState(s))")
+            page.wait_for_timeout(700)
+            rows = page.locator("#mixRows .mx")
+            rows.nth(1).locator(".mx2 select").first.select_option("voice")
+            page.wait_for_timeout(600)
+            rows.nth(2).locator(".mx2 select").first.select_option("music")
+            page.wait_for_timeout(400)
+            page.locator("#mixRows .mx").nth(2).locator(".mx2 select").nth(1).select_option("-12")
+            page.wait_for_timeout(800)
+            doc = get(base + "/api/timeline")["doc"]
+            tr = {t["id"]: t for t in doc["tracks"]}
+            check("the mixer sets the voice and the ducked music track",
+                  tr["A1"]["role"] == "voice" and tr[a2]["role"] == "music" and abs(tr[a2]["duck"] + 12) < 1e-6,
+                  f"A1={tr['A1']['role']}, {a2}={tr[a2]['role']} duck={tr[a2]['duck']}")
+
+            # the delivery gate
+            page.click("#dlvBtn")
+            page.wait_for_timeout(100)
+            txt = ""
+            for _ in range(60):
+                page.wait_for_timeout(500)
+                txt = page.inner_text("#dlvInfo")
+                if "LUFS" in txt: break
+            check("the delivery check reports a loudness inside the window", "LUFS" in txt, txt.strip())
+
             # the before/after listen
             page.click("#abBtn")
             page.wait_for_selector("#abAudio[src]", timeout=30000)
             src = page.evaluate("document.getElementById('abAudio').src")
             check("before/after renders a listen of the selected clip", "/file?path=" in src, src.split("/file?path=")[-1][:60])
+            page.evaluate("const b=document.querySelector('#insp .body'); if(b) b.scrollTop=0;")
+            page.wait_for_timeout(300)
             page.screenshot(path=str(shots / "m3_mixer.png"))
             b.close()
     finally:

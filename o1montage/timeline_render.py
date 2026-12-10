@@ -43,6 +43,7 @@ def build(doc: dict, out, crf=20) -> list:
     s = doc["settings"]
     w, h, fps = s["w"], s["h"], s["fps"]
     inputs, vf, af, vlabels, alabels = [], [], [], [], []
+    per_track = {}
     tracks = {t["id"]: t for t in doc["tracks"]}
     vorder = [t["id"] for t in doc["tracks"] if t["kind"] == "video"]
     clips = sorted(doc["clips"], key=lambda c: (vorder.index(c["track"]) if c["track"] in vorder else 99, c["start"]))
@@ -62,7 +63,7 @@ def build(doc: dict, out, crf=20) -> list:
                 vlabels.append((i, c))
         if m["kind"] in ("video", "audio") and not t["muted"] and has_audio(m["path"]):
             ms = int(round(c["start"] * 1000))
-            lvl = (c.get("gain", 0.0) or 0.0) + (t.get("gain", 0.0) or 0.0)
+            lvl = (c.get("gain", 0.0) or 0.0)          # the track level is applied once, on the track mix
             fi, fo = c.get("fade_in", 0.0) or 0.0, c.get("fade_out", 0.0) or 0.0
             ln = T.clip_len(c)
             af.append(f"[{i}:a]atrim=start={c['in']:.6f}:end={c['out']:.6f},asetpts=PTS-STARTPTS,{_atempo(c['speed'])},"
@@ -74,6 +75,7 @@ def build(doc: dict, out, crf=20) -> list:
                       + (f"afade=t=out:st={max(0.0, ln - fo):.6f}:d={fo:.6f}," if fo > 1e-9 else "")
                       + f"adelay={ms}|{ms}[a{i}]")
             alabels.append(i)
+            per_track.setdefault(c["track"], []).append(i)
     cmd = [ffmpeg(), "-y", "-hide_banner", "-loglevel", "error"]
     for m, c in inputs:
         if m["kind"] == "image":
@@ -87,8 +89,35 @@ def build(doc: dict, out, crf=20) -> list:
         prev = f"base{n + 1}"
     chain.append(f"[{prev}]format=yuv420p[vout]")
     if alabels:
-        mix = "".join(f"[a{i}]" for i in alabels)
-        chain.append(f"{mix}amix=inputs={len(alabels)}:normalize=0:duration=longest,apad,atrim=duration={dur:.6f}[aout]")
+        # one mix per track, so the track level and the ducking act on the whole track
+        labels = {}
+        for tid, idxs in per_track.items():
+            g = float(tracks[tid].get("gain", 0.0) or 0.0)
+            tail = f"volume={g:.2f}dB" if abs(g) > 1e-9 else "anull"
+            if len(idxs) == 1:
+                chain.append(f"[a{idxs[0]}]{tail}[t{tid}]")
+            else:
+                mix_in = "".join(f"[a{i}]" for i in idxs)
+                chain.append(f"{mix_in}amix=inputs={len(idxs)}:normalize=0,{tail}[t{tid}]")
+            labels[tid] = f"t{tid}"
+        voices = [tid for tid in per_track if tracks[tid].get("role") == "voice"]
+        ducked = [tid for tid in per_track if float(tracks[tid].get("duck", 0.0) or 0.0) < -0.01]
+        if voices and ducked:
+            if len(voices) == 1:
+                key = f"[t{voices[0]}]"
+            else:
+                chain.append("".join(f"[t{v}]" for v in voices)
+                             + f"amix=inputs={len(voices)}:normalize=0[vsum]")
+                key = "[vsum]"
+            chain.append(key + f"asplit={len(ducked)}" + "".join(f"[vk{n}]" for n in range(len(ducked))))
+            for n, tid in enumerate(ducked):
+                depth = abs(float(tracks[tid].get("duck", 0.0) or 0.0))
+                ratio = max(2.0, min(20.0, 2.0 ** (depth / 6.0)))     # -12 dB -> about 4:1, -18 dB -> 8:1
+                chain.append(f"[t{tid}][vk{n}]sidechaincompress=threshold=0.05:ratio={ratio:.1f}:attack=15:release=300:"
+                             f"makeup=1[td{tid}]")
+                labels[tid] = f"td{tid}"
+        mix = "".join(f"[{lab}]" for lab in labels.values())
+        chain.append(f"{mix}amix=inputs={len(labels)}:normalize=0:duration=longest,apad,atrim=duration={dur:.6f}[aout]")
     else:
         chain.append(f"anullsrc=r=48000:cl=stereo,atrim=duration={dur:.6f}[aout]")
     cmd += ["-filter_complex", ";".join(chain), "-map", "[vout]", "-map", "[aout]", "-t", f"{dur:.6f}",
@@ -148,3 +177,22 @@ def clip_ab(doc: dict, cid, out_dir, seconds=6.0) -> dict:
         return str(render(d, out_dir / f"{tag}.mp4"))
 
     return {"before": one(False, "before"), "after": one(True, "after"), "seconds": round(span, 3)}
+
+
+TARGET_LUFS = -14.0
+DELIVERY_RANGE = (-15.0, -13.0)
+
+
+def deliver(doc: dict, out) -> dict:
+    """Render, measure, and land inside the -15..-13 LUFS delivery window (fixing the mix once if it is outside)."""
+    out = Path(out)
+    first = render_measured(doc, out)
+    before = first["lufs"]
+    if DELIVERY_RANGE[0] <= before <= DELIVERY_RANGE[1]:
+        return {"output": first["output"], "lufs": before, "before": before, "ok": True, "fixed": False}
+    fixed = out.with_name(out.stem + "-delivered.mp4")
+    run([ffmpeg(), "-y", "-hide_banner", "-loglevel", "error", "-i", str(out),
+         "-af", f"loudnorm=I={TARGET_LUFS}:TP=-1.5:LRA=11", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", str(fixed)])
+    after = lufs(fixed)
+    return {"output": str(fixed), "lufs": after, "before": before, "fixed": True,
+            "ok": DELIVERY_RANGE[0] <= after <= DELIVERY_RANGE[1]}

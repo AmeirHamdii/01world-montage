@@ -132,7 +132,7 @@ class Studio:
         return T.add_track(doc, a.get("kind") or "video")
 
     def _set_track(self, doc, a):
-        kw = {k: a[k] for k in ("locked", "muted", "name", "gain") if k in a}
+        kw = {k: a[k] for k in ("locked", "muted", "name", "gain", "role", "duck") if k in a}
         if not kw:
             raise T.TimelineError("nothing to change")
         return T.set_track(doc, a["tid"], **kw)

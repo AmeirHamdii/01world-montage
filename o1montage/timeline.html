@@ -100,7 +100,13 @@ padding:7px 16px;border-radius:99px;font-weight:700;opacity:0;transition:.25s;po
 #prev video{width:100%;max-height:220px;border-radius:7px;background:#000;display:none;object-fit:contain}
 #prev .pvh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:11.5px}
 #mixer{padding:8px;border:1px solid var(--line);border-radius:9px;margin-bottom:10px}
-#mixRows .mx{display:grid;grid-template-columns:26px 1fr auto auto;gap:6px;align-items:center;margin:3px 0;font-size:11px}
+#mixRows .mx{display:block;margin:7px 0;font-size:11px}
+#mixRows .mx1{display:flex;gap:6px;align-items:center}
+#mixRows .mx1 b{width:22px;flex:none}
+#mixRows .mx1 input[type=range]{flex:1;min-width:60px}
+#mixRows .mx1 span{color:var(--mut);min-width:44px;text-align:left}
+#mixRows .mx2{display:flex;gap:4px;margin-top:3px;padding-inline-start:28px}
+#mixRows .mx2 select{font-size:10.5px;padding:1px 2px;flex:1}
 #mixRows input[type=range]{width:100%;height:14px;accent-color:var(--coral)}
 #mixRows .mx span{color:var(--mut);min-width:44px;text-align:left}
 #pvInfo{font-size:11px;color:var(--mut);margin-top:4px}
@@ -191,7 +197,9 @@ video{width:100%;border-radius:8px;margin-top:8px;background:#000}
       <div id="mixer">
         <div class="pvh"><b id="lMix">المكسر</b></div>
         <div id="mixRows"></div>
-        <div class="row" style="margin-top:6px"><button class="btn" id="abBtn" style="flex:1" onclick="abListen()">قبل / بعد</button></div>
+        <div class="row" style="margin-top:6px"><button class="btn" id="abBtn" style="flex:1" onclick="abListen()">قبل / بعد</button>
+          <button class="btn" id="dlvBtn" style="flex:1" onclick="checkDelivery()">فحص التسليم</button></div>
+        <div id="dlvInfo" style="font-size:11px;color:var(--mut);margin-top:3px" dir="ltr"></div>
         <audio id="abAudio" style="width:100%;margin-top:4px;display:none" controls></audio>
         <div id="abInfo" style="font-size:11px;color:var(--mut);margin-top:3px"></div>
       </div>
@@ -547,14 +555,32 @@ async function abListen(){
 // ---- mixer: one fader and a mute per track ----
 function drawMixer(){
   if(!S||!S.doc)return;
-  $('mixRows').innerHTML=S.doc.tracks.map(t=>`<div class="mx"><b>${t.name}</b>
+  $('mixRows').innerHTML=S.doc.tracks.map(t=>`<div class="mx">
+    <div class="mx1"><b>${t.name}</b>
     <input type="range" min="-60" max="12" step="0.5" value="${t.gain||0}"
       oninput="document.getElementById('g_${t.id}').textContent=(+this.value).toFixed(1)+' dB'"
       onchange="setTrackGain('${t.id}',+this.value)">
     <span id="g_${t.id}" dir="ltr">${(t.gain||0).toFixed(1)} dB</span>
-    <button class="btn" style="padding:1px 6px" onclick="toggleTrack('${t.id}','muted')">${t.muted?'off':'M'}</button></div>`).join('');
+    <button class="btn" style="padding:1px 6px" onclick="toggleTrack('${t.id}','muted')">${t.muted?'off':'M'}</button></div>
+    <div class="mx2">
+      <select onchange="setTrackRole('${t.id}',this.value)" title="دور المسار">
+        <option value=""${!t.role?' selected':''}>—</option>
+        <option value="voice"${t.role==='voice'?' selected':''}>كلام</option>
+        <option value="music"${t.role==='music'?' selected':''}>مزيكا</option></select>
+      <select onchange="setTrackDuck('${t.id}',+this.value)" title="ducking">
+        ${[0,-6,-12,-18].map(v=>`<option value="${v}"${(t.duck||0)===v?' selected':''}>${v?('duck '+v):'بدون ducking'}</option>`).join('')}</select>
+    </div></div>`).join('');
 }
 async function setTrackGain(tid,g){try{await op('set_track',{tid:tid,gain:g})}catch(e){}}
+async function setTrackRole(tid,role){try{await op('set_track',{tid:tid,role:role||null})}catch(e){}}
+async function setTrackDuck(tid,d){try{await op('set_track',{tid:tid,duck:d})}catch(e){}}
+async function checkDelivery(){
+  const b=$('dlvBtn');b.disabled=true;$('dlvInfo').textContent='…';
+  try{const r=await api('/api/timeline/deliver',{});
+    $('dlvInfo').textContent='LUFS '+r.lufs+(r.ok?' ✓':' — برّه المدى')+(r.fixed?' (اتظبطت من '+r.before+')':'');
+  }catch(e){$('dlvInfo').textContent='—'}
+  b.disabled=false;
+}
 
 // ---- copy / paste / link ----
 let cb=null;

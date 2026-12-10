@@ -285,6 +285,12 @@ class H(BaseHTTPRequestHandler):
                 if u.path.endswith("save"):
                     return self._send(200, projects.save(b["name"], b.get("state") or {}, WORK))
                 return self._send(200, {"deleted": projects.delete(b["name"], WORK)})
+            if u.path == "/api/timeline/deliver":
+                from . import timeline as T, timeline_render as R
+                doc = studio().sess.doc
+                out = WORK / "renders" / f"deliver-{int(time.time())}.mp4"
+                out.parent.mkdir(parents=True, exist_ok=True)
+                return self._send(200, R.deliver(doc, out))
             if u.path == "/api/timeline/ab":
                 from . import timeline_render as R
                 b = json.loads(raw or b"{}")

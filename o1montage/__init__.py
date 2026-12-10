@@ -1,2 +1,2 @@
 """01 World Montage: raw video or an idea in, a publish-ready Arabic reel out."""
-__version__ = "0.38.0"
+__version__ = "0.39.0"

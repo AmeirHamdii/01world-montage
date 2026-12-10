@@ -133,3 +133,62 @@ def test_before_and_after_are_two_listens_of_the_same_range(tmp_path):
     before, after = Path(out["before"]), Path(out["after"])
     assert before.is_file() and after.is_file()
     assert R.lufs(before) - R.lufs(after) > 6.0        # the processed take is the quieter one
+
+
+# ---- ducking (music under the voice) and the delivery gate ----
+
+def _voice_and_music(tmp_path, duck=0.0):
+    import subprocess
+    from o1montage.common import ffmpeg
+    files = {}
+    for name, freq in (("voice", 300), ("music", 600)):
+        p = tmp_path / f"{name}.wav"
+        if not p.is_file():
+            subprocess.run([ffmpeg(), "-y", "-hide_banner", "-loglevel", "error", "-f", "lavfi",
+                            "-i", f"sine=frequency={freq}:sample_rate=48000:duration=2", str(p)], check=True)
+        files[name] = p
+    doc = T.new(320, 240, 24)
+    mv = T.add_media(doc, str(files["voice"]), "audio", 2.0)
+    mm = T.add_media(doc, str(files["music"]), "audio", 2.0)
+    T.add_clip(doc, "A1", mv, 0.0, 0.0, 2.0)
+    T.set_track(doc, "A1", role="voice")
+    a2 = T.add_track(doc, "audio")
+    T.add_clip(doc, a2, mm, 0.0, 0.0, 2.0)
+    T.set_track(doc, a2, role="music", duck=duck)
+    return doc
+
+
+def test_roles_and_ducking_are_validated(tmp_path):
+    doc = _voice_and_music(tmp_path)
+    assert T.check(doc) == []
+    with pytest.raises(T.TimelineError):
+        T.set_track(doc, "A1", role="narration")
+    with pytest.raises(T.TimelineError):
+        T.set_track(doc, "A1", duck=6)
+
+
+def test_ducking_puts_a_compressor_keyed_by_the_voice_in_the_graph(tmp_path):
+    cmd = " ".join(R.build(_voice_and_music(tmp_path, duck=-12), tmp_path / "g.mp4"))
+    assert "sidechaincompress" in cmd and "asplit" in cmd
+    plain = " ".join(R.build(_voice_and_music(tmp_path, duck=0.0), tmp_path / "p.mp4"))
+    assert "sidechaincompress" not in plain
+
+
+def test_ducking_makes_the_mix_quieter_under_the_voice(tmp_path):
+    plain = R.render_measured(_voice_and_music(tmp_path, duck=0.0), tmp_path / "mix_plain.mp4")
+    ducked = R.render_measured(_voice_and_music(tmp_path, duck=-12.0), tmp_path / "mix_ducked.mp4")
+    assert plain["lufs"] - ducked["lufs"] > 0.8
+
+
+def test_delivery_lands_inside_the_window(tmp_path):
+    quiet, cid = _tone(tmp_path, 440)
+    T.set_clip_audio(quiet, cid, gain=-20)
+    fixed = R.deliver(quiet, tmp_path / "quiet.mp4")
+    assert fixed["fixed"] is True and fixed["before"] < -20
+    assert -15.0 <= fixed["lufs"] <= -13.0 and fixed["ok"] is True
+
+    good, cid2 = _tone(tmp_path, 440)
+    T.set_clip_audio(good, cid2, gain=8)
+    kept = R.deliver(good, tmp_path / "good.mp4")
+    assert kept["fixed"] is False and kept["ok"] is True
+    assert -15.0 <= kept["lufs"] <= -13.0

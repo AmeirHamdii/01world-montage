@@ -29,8 +29,8 @@ def new(w=1080, h=1920, fps=30, colorspace="sdr") -> dict:
     if w < 16 or h < 16 or not (1 <= fps <= 240):
         raise TimelineError("bad settings")
     return {"schema": SCHEMA, "settings": {"w": int(w), "h": int(h), "fps": float(fps), "colorspace": colorspace},
-            "media": {}, "tracks": [{"id": "V1", "kind": "video", "name": "V1", "locked": False, "muted": False, "gain": 0.0},
-                                    {"id": "A1", "kind": "audio", "name": "A1", "locked": False, "muted": False, "gain": 0.0}],
+            "media": {}, "tracks": [{"id": "V1", "kind": "video", "name": "V1", "locked": False, "muted": False, "gain": 0.0, "role": None, "duck": 0.0},
+                                    {"id": "A1", "kind": "audio", "name": "A1", "locked": False, "muted": False, "gain": 0.0, "role": None, "duck": 0.0}],
             "clips": [], "markers": [], "seq": 0}
 
 
@@ -128,6 +128,11 @@ def check(doc) -> list:
         g = c.get("gain", 0.0)
         if not (GAIN_MIN - EPS <= g <= GAIN_MAX + EPS):
             bad.append(f"{c['id']} gain out of range")
+        tr = next((x for x in doc["tracks"] if x["id"] == c["track"]), None)
+        if tr is not None and not (-60.0 - EPS <= float(tr.get("duck", 0.0) or 0.0) <= EPS):
+            bad.append(f"track {tr['id']} duck out of range")
+        if tr is not None and tr.get("role") not in (None, "voice", "music"):
+            bad.append(f"track {tr['id']} has an unknown role")
         fi, fo = c.get("fade_in", 0.0), c.get("fade_out", 0.0)
         if fi < -EPS or fo < -EPS:
             bad.append(f"{c['id']} has a negative fade")
@@ -164,17 +169,25 @@ def add_track(doc, kind) -> str:
         raise TimelineError("bad track kind")
     n = sum(1 for t in doc["tracks"] if t["kind"] == kind) + 1
     tid = f"{'V' if kind == 'video' else 'A'}{n}"
-    doc["tracks"].append({"id": tid, "kind": kind, "name": tid, "locked": False, "muted": False, "gain": 0.0})
+    doc["tracks"].append({"id": tid, "kind": kind, "name": tid, "locked": False, "muted": False, "gain": 0.0,
+                          "role": None, "duck": 0.0})
     return tid
 
 
 def set_track(doc, tid, **kw):
     t = _track(doc, tid)
     for k, v in kw.items():
-        if k not in ("locked", "muted", "name", "gain"):
+        if k not in ("locked", "muted", "name", "gain", "role", "duck"):
             raise TimelineError(f"cannot set {k}")
         if k == "gain":
             v = _gain(v)
+        elif k == "duck":
+            v = float(v)
+            if not (-60.0 <= v <= 0.0):
+                raise TimelineError("ducking is between -60 and 0 dB")
+        elif k == "role":
+            if v not in (None, "voice", "music"):
+                raise TimelineError("a track role is voice, music or nothing")
         t[k] = v
 
 

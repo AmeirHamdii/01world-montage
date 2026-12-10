@@ -1,3 +1,21 @@
+# v0.39.0
+
+## English
+- Ducking: mark a track as voice and another as music, set how far the music gives way (-6, -12 or -18 dB), and the render keys a compressor on the voice track, so the music drops under speech and comes back after it. With no voice track, or with the setting at zero, the graph has no compressor at all.
+- Delivery gate: a check button renders the timeline, measures it, and lands the result inside -15..-13 LUFS. If the mix is outside, the file is normalised once with loudnorm and measured again; the panel shows the final figure, whether it was fixed, and the original figure.
+- The audio graph now mixes per track, so the track level and the ducking act on the whole track rather than per clip.
+- `scripts/check_audio_mixer.py` is now 6 of 6 with real input: clip level and fades, EQ and the noise reducer, the track fader, the voice/music roles with ducking, the delivery figure, and the before/after listen.
+- Measured: the same mix renders 1.3 dB quieter with the music ducked 12 dB, and a -41.8 LUFS render came out at -14.0 after the gate.
+- Not verified yet: ducking against real speech (the test signal is a tone), and a mix that is already loud enough to clip before the gate sees it.
+
+## العربية
+- Ducking: علّم مسار "كلام" ومسار تاني "مزيكا"، وحدد المزيكا تنزل قد إيه (-6 أو -12 أو -18 dB)، والرندر بيضغط المزيكا بمفتاح من مسار الكلام، فبتبطأ تحت الكلام وترجع بعده. لو مفيش مسار كلام أو القيمة صفر، مفيش ضاغط في الشبكة أصلاً.
+- بوابة التسليم: زرار فحص بيرندر التايم لاين ويقيسه ويرجّعه جوه -15..-13 LUFS. لو المكس برّه المدى، الملف بيتظبط مرة واحدة بـloudnorm وبيتقاس تاني؛ واللوحة بتوريك الرقم النهائي وهل اتظبط ولا لأ والرقم الأصلي.
+- شبكة الصوت بقت بتتجمّع لكل مسار، فمستوى المسار والـducking بيأثروا على المسار كله مش على كليب كليب.
+- `scripts/check_audio_mixer.py` بقى ٦ من ٦ بمدخلات حقيقية: مستوى الكليب والتلاشي، EQ ومزيل الضوضاء، فيدر المسار، أدوار الكلام/المزيكا مع ducking، رقم التسليم، وقبل/بعد.
+- مقاس: نفس المكس بيطلع أهدى ١.٣ dB لما المزيكا تنزل ١٢ dB، ورندر كان -41.8 LUFS طلع -14.0 بعد البوابة.
+- لسه ما اتأكدش: الـducking على كلام حقيقي (الإشارة في التست نغمة)، ومكس عالي أصلاً قبل ما البوابة تشوفه.
+
 # v0.38.0
 
 ## English
