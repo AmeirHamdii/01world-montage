@@ -1,3 +1,23 @@
+# v0.40.0
+
+## English
+- Keyframes (M4): select a clip, put the playhead where you want the change, type a scale / horizontal / vertical value and press "add keyframe". The inspector keeps the points per clip and shows how many are on the scale curve. "Clear motion" removes all of them.
+- The render joins the points in a straight line and holds the first and the last value outside them, so a clip with two points grows or drifts across exactly the span the user marked. Scale is 0.1 to 8 and zooms around the centre; horizontal and vertical are pixel offsets.
+- Nothing moves on its own: a clip with no points takes the same render path as before, so every existing timeline renders as it did.
+- A clip that only carries a horizontal or vertical curve also goes through the animated path, because the overlay position has to be driven frame by frame.
+- `scripts/check_motion.py` is 5 of 5 with real clicks in Chrome: a click selects the clip, two clicks on the ruler move the playhead, two presses of "add keyframe" leave scale 1.0 at 0.0 s and 2.0 at 3.5 s on the server document, and the render's frames at 0.2 s and 3.4 s are different pictures.
+- `tests/test_timeline_motion.py` covers the point list, validation (outside the clip, an unknown property, an out of range scale), the generated expression, and a real render whose two frames differ.
+- Not verified yet: keyframes on a clip that sits over another track (the x/y overlay path was checked by command line, not by eye), easing curves (straight lines only), and rotation, which is not animatable.
+
+## العربية
+- **الكيفريمات (M4):** اختار كليب، حرّك المؤشر للمكان اللي عايز التغيير عنده، اكتب قيمة التكبير أو الإزاحة الأفقية أو الرأسية، واضغط "أضف كيفريم". الخصائص بتحتفظ بالنقط لكل كليب وبتقولك عندك كام نقطة على منحنى التكبير. "امسح الحركة" بتشيلهم كلهم.
+- الرندر بيوصل بين النقط بخط مستقيم وبيثبّت أول وآخر قيمة برّه النقط، فالكليب اللي فيه نقطتين بيكبر أو يتحرك على المدى اللي المستخدم حدده بالظبط. التكبير من 0.1 لـ8 وحوالين المركز، والإزاحة الأفقية والرأسية بالبكسل.
+- مفيش حاجة بتتحرك لوحدها: الكليب اللي مفيش عليه نقط بيمشي في نفس مسار الرندر القديم، فأي تايم لاين موجود بيتصدر زي ما كان.
+- الكليب اللي عليه منحنى إزاحة بس بيمشي برضه في المسار المتحرك، لأن موضع الأوفرلي بيتحكم فيه فريم فريم.
+- `scripts/check_motion.py` بقى ٥ من ٥ بضغطات حقيقية في Chrome: ضغطة بتختار الكليب، وضغطتين على المسطرة بيحركوا المؤشر، وضغطتين على "أضف كيفريم" بيسيبوا تكبير 1.0 عند 0.0 ثانية و2.0 عند 3.5 ثانية على مستند السيرفر، وفريمات الرندر عند 0.2 و3.4 ثانية صور مختلفة.
+- `tests/test_timeline_motion.py` بيغطي قائمة النقط، والتحقق (برّه الكليب، خاصية مش متحركة، تكبير برّه المدى)، والتعبير اللي بيتولد، ورندر حقيقي فريماته مختلفة.
+- لسه ما اتأكدش: كيفريمات على كليب فوق مسار تاني (مسار الإزاحة اتنفذ وتاتأكد بالأمر مش بالعين)، ومنحنيات نعومة (خطوط مستقيمة بس)، والدوران مش متحرك.
+
 # v0.39.0
 
 ## English

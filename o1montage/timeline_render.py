@@ -19,6 +19,21 @@ def _atempo(sp):
     return ",".join(parts)
 
 
+def _kf_expr(points, default, tv="on/FPS") -> str:
+    """A straight-line expression through the keyframes, with the first and last values held outside them."""
+    pts = sorted(([float(t), float(v)] for t, v in (points or [])), key=lambda p: p[0])
+    if not pts:
+        return f"{float(default):.6f}"
+    if len(pts) == 1:
+        return f"{pts[0][1]:.6f}"
+    expr = f"{pts[-1][1]:.6f}"
+    for (ta, va), (tb, vb) in reversed(list(zip(pts, pts[1:]))):
+        span = max(1e-6, tb - ta)
+        seg = f"({va:.6f}+({vb - va:.6f})*(({tv}-{ta:.6f})/{span:.6f}))"
+        expr = f"if(lt({tv},{tb:.6f}),{seg},{expr})"
+    return f"if(lt({tv},{pts[0][0]:.6f}),{pts[0][1]:.6f},{expr})"
+
+
 def _eq_chain(c) -> str:
     """Three bands: low shelf at 120 Hz, a mid bell at 1 kHz, a high shelf at 6 kHz. Flat bands are skipped."""
     eq = c.get("eq") or {}
@@ -58,8 +73,18 @@ def build(doc: dict, out, crf=20) -> list:
                           f"trim=duration={T.clip_len(c):.6f},setpts=PTS-STARTPTS+{c['start']:.6f}/TB,format=yuva420p[v{i}]")
                 vlabels.append((i, c))
             elif m["kind"] == "video":
-                vf.append(f"[{i}:v]trim=start={c['in']:.6f}:end={c['out']:.6f},setpts=(PTS-STARTPTS)/{c['speed']:.6f}+{c['start']:.6f}/TB,"
-                          f"scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps={fps},format=yuva420p[v{i}]")
+                kf = c.get("kf") or {}
+                if kf.get("scale") or kf.get("x") or kf.get("y"):
+                    # animated: the frame is drawn at half size on the canvas, then zoompan scales and moves it
+                    z = _kf_expr(kf.get("scale"), 1.0, f"on/{float(fps):.6f}")
+                    vf.append(f"[{i}:v]trim=start={c['in']:.6f}:end={c['out']:.6f},setpts=(PTS-STARTPTS)/{c['speed']:.6f},"
+                              f"scale={max(2, w // 2)}:{max(2, h // 2)}:force_original_aspect_ratio=decrease,"
+                              f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color=black@0,setsar=1,fps={fps},format=yuva420p,"
+                              f"zoompan=z='2*({z})':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={w}x{h}:fps={fps},"
+                              f"setpts=PTS-STARTPTS+{c['start']:.6f}/TB,format=yuva420p[v{i}]")
+                else:
+                    vf.append(f"[{i}:v]trim=start={c['in']:.6f}:end={c['out']:.6f},setpts=(PTS-STARTPTS)/{c['speed']:.6f}+{c['start']:.6f}/TB,"
+                              f"scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps={fps},format=yuva420p[v{i}]")
                 vlabels.append((i, c))
         if m["kind"] in ("video", "audio") and not t["muted"] and has_audio(m["path"]):
             ms = int(round(c["start"] * 1000))
@@ -85,7 +110,15 @@ def build(doc: dict, out, crf=20) -> list:
     chain.append(f"color=c=black:s={w}x{h}:r={fps}:d={dur:.6f},format=yuva420p[base0]")
     prev = "base0"
     for n, (i, c) in enumerate(vlabels):
-        chain.append(f"[{prev}][v{i}]overlay=eof_action=pass:enable='between(t,{c['start']:.6f},{T.clip_end(c):.6f})'[base{n + 1}]")
+        kf = c.get("kf") or {}
+        if kf.get("x") or kf.get("y"):
+            tv = f"(t-{c['start']:.6f})"
+            x = _kf_expr(kf.get("x"), 0.0, tv)
+            y = _kf_expr(kf.get("y"), 0.0, tv)
+            pos = f":x='{x}':y='{y}'"
+        else:
+            pos = ""
+        chain.append(f"[{prev}][v{i}]overlay=eof_action=pass{pos}:enable='between(t,{c['start']:.6f},{T.clip_end(c):.6f})'[base{n + 1}]")
         prev = f"base{n + 1}"
     chain.append(f"[{prev}]format=yuv420p[vout]")
     if alabels:

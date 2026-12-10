@@ -138,6 +138,12 @@ def check(doc) -> list:
             bad.append(f"{c['id']} has a negative fade")
         elif fi + fo > clip_len(c) + 1e-4:
             bad.append(f"{c['id']} fades are longer than the clip")
+        for prop, pts in (c.get("kf") or {}).items():
+            if prop not in KF_PROPS:
+                bad.append(f"{c['id']} animates {prop}")
+            for t, v in pts:
+                if t < -EPS or t > clip_len(c) + 1e-3:
+                    bad.append(f"{c['id']} keyframe outside the clip")
         for band, v in (c.get("eq") or {}).items():
             if band not in EQ_BANDS or not (-24.0 - EPS <= float(v) <= 24.0 + EPS):
                 bad.append(f"{c['id']} bad EQ {band}")
@@ -210,7 +216,7 @@ def add_clip(doc, track, media, start, t_in=0.0, t_out=None, speed=1.0, mode="ov
         raise TimelineError("bad clip range")
     c = {"id": _id(doc, "c"), "track": track, "media": media, "start": float(start), "in": float(t_in),
          "out": float(t_out), "speed": float(speed), "link": None, "gain": 0.0, "fade_in": 0.0, "fade_out": 0.0,
-         "eq": {"low": 0.0, "mid": 0.0, "high": 0.0}, "denoise": False}
+         "eq": {"low": 0.0, "mid": 0.0, "high": 0.0}, "denoise": False, "kf": {}}
     a, b = c["start"], clip_end(c)
     if mode == "insert":
         for o in on_track(doc, track):
@@ -480,6 +486,47 @@ def set_clip_fx(doc, cid, eq=None, denoise=None):
     if denoise is not None:
         c["denoise"] = bool(denoise)
     return c["id"]
+
+
+KF_PROPS = ("scale", "x", "y")
+
+
+def set_keyframe(doc, cid, prop, t, value):
+    """One animation point on a clip, in clip-local seconds. The render joins the points with straight lines."""
+    c = _clip(doc, cid)
+    _unlocked(doc, c["track"])
+    if prop not in KF_PROPS:
+        raise TimelineError(f"cannot animate {prop!r}")
+    t = float(t)
+    if t < -EPS or t > clip_len(c) + 1e-6:
+        raise TimelineError("a keyframe sits outside the clip")
+    v = float(value)
+    if prop == "scale" and not (0.1 <= v <= 8.0):
+        raise TimelineError("scale keyframes are between 0.1 and 8")
+    if prop in ("x", "y") and not (-10000.0 <= v <= 10000.0):
+        raise TimelineError("a position keyframe is out of range")
+    kf = dict(c.get("kf") or {})
+    pts = [p for p in kf.get(prop, []) if abs(p[0] - t) > 1e-6]
+    pts.append([round(t, 4), v])
+    kf[prop] = sorted(pts, key=lambda p: p[0])
+    c["kf"] = kf
+    return c["id"]
+
+
+def del_keyframe(doc, cid, prop, t=None):
+    """Drop one keyframe at t, or every keyframe of that property when t is None."""
+    c = _clip(doc, cid)
+    _unlocked(doc, c["track"])
+    kf = dict(c.get("kf") or {})
+    if prop not in KF_PROPS:
+        raise TimelineError(f"no animation called {prop!r}")
+    if t is None:
+        kf.pop(prop, None)
+    else:
+        kf[prop] = [p for p in kf.get(prop, []) if abs(p[0] - float(t)) > 1e-6]
+        if not kf[prop]:
+            kf.pop(prop, None)
+    c["kf"] = kf
 
 
 def add_marker(doc, t, label="", color="coral") -> str:

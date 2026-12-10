@@ -216,6 +216,12 @@ video{width:100%;border-radius:8px;margin-top:8px;background:#000}
         <div class="row"><label id="lEqM">وسط</label><input id="pEqM" type="number" step="1" min="-24" max="24" dir="ltr"></div>
         <div class="row"><label id="lEqH">تريبل</label><input id="pEqH" type="number" step="1" min="-24" max="24" dir="ltr"></div>
         <div class="row"><label style="display:flex;gap:6px;align-items:center;flex:1"><input type="checkbox" id="pDn" style="width:auto"> <span id="lDn">إزالة ضوضاء</span></label></div>
+        <div class="row"><label id="lKfS">تكبير</label><input id="pKfS" type="number" step="0.05" min="0.1" max="8" value="1" dir="ltr"></div>
+        <div class="row"><label id="lKfX">أفقياً</label><input id="pKfX" type="number" step="1" value="0" dir="ltr"></div>
+        <div class="row"><label id="lKfY">رأسياً</label><input id="pKfY" type="number" step="1" value="0" dir="ltr"></div>
+        <div class="row"><button class="btn" style="flex:1" onclick="addKf()">أضف كيفريم</button>
+          <button class="btn" onclick="clearKf()">امسح الحركة</button></div>
+        <div id="kfInfo" style="font-size:11px;color:var(--mut)"></div>
         <div class="row"><button class="btn pri" id="applyBtn" style="flex:1" onclick="applyProps()">تطبيق</button></div>
       </div>
       <div id="tlProps" style="margin-top:10px">
@@ -550,6 +556,28 @@ async function abListen(){
     a.play();
   }catch(e){}
   b.disabled=false;
+}
+
+// ---- keyframes: the user places the motion, nothing moves on its own ----
+function kfLocal(c){return Math.max(0,Math.min(clipLen(c),playhead-c.start))}
+async function addKf(){
+  const c=sel?clipOf(sel):null;if(!c)return;
+  const t=+kfLocal(c).toFixed(3);
+  const num=(id,d)=>{const v=+$(id).value;return isFinite(v)?v:d};
+  try{
+    await op('set_keyframe',{cid:c.id,prop:'scale',t:t,value:num('pKfS',1)});
+    await op('set_keyframe',{cid:c.id,prop:'x',t:t,value:num('pKfX',0)});
+    await op('set_keyframe',{cid:c.id,prop:'y',t:t,value:num('pKfY',0)});
+    const k=clipOf(c.id).kf||{};
+    $('kfInfo').textContent=(LANG==='ar'?'كيفريم عند ':'keyframe at ')+t+'s · '+((k.scale||[]).length)+(LANG==='ar'?' نقطة':' points');
+  }catch(e){}
+}
+async function clearKf(){
+  const c=sel?clipOf(sel):null;if(!c)return;
+  try{
+    for(const p of ['scale','x','y'])await op('del_keyframe',{cid:c.id,prop:p});
+    $('kfInfo').textContent=(LANG==='ar'?'اتمسحت الحركة':'motion cleared');
+  }catch(e){}
 }
 
 // ---- mixer: one fader and a mute per track ----
