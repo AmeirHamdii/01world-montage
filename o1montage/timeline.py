@@ -144,6 +144,14 @@ def check(doc) -> list:
             for t, v in pts:
                 if t < -EPS or t > clip_len(c) + 1e-3:
                     bad.append(f"{c['id']} keyframe outside the clip")
+        gr = c.get("grade") or {}
+        for k, v in gr.items():
+            if k not in GRADE_RANGES:
+                bad.append(f"{c['id']} has an unknown grade control")
+                continue
+            lo, hi = GRADE_RANGES[k]
+            if not (lo - EPS <= float(v) <= hi + EPS):
+                bad.append(f"{c['id']} {k} is out of range")
         mk = c.get("mask") or {}
         if mk:
             if mk.get("shape") not in MASK_SHAPES:
@@ -505,6 +513,34 @@ def set_clip_fx(doc, cid, eq=None, denoise=None):
         c["eq"] = {b: float(cur.get(b, 0.0)) for b in EQ_BANDS}
     if denoise is not None:
         c["denoise"] = bool(denoise)
+    return c["id"]
+
+
+GRADE_RANGES = {"brightness": (-0.5, 0.5), "contrast": (0.3, 2.5), "saturation": (0.0, 2.0), "warmth": (-1.0, 1.0)}
+GRADE_DEFAULTS = {"brightness": 0.0, "contrast": 1.0, "saturation": 1.0, "warmth": 0.0}
+
+
+def set_grade(doc, cid, **values):
+    """A plain colour correction on the clip: brightness, contrast, saturation and warmth. Defaults leave it untouched."""
+    c = _clip(doc, cid)
+    _unlocked(doc, c["track"])
+    m = doc["media"].get(c["media"]) or {}
+    if m.get("kind") not in ("video", "image"):
+        raise TimelineError("only a picture clip can be graded")
+    cur = dict(c.get("grade") or {})
+    for k, v in values.items():
+        if k not in GRADE_RANGES:
+            raise TimelineError(f"no grade control called {k!r}")
+        lo, hi = GRADE_RANGES[k]
+        v = float(v)
+        if not (lo - EPS <= v <= hi + EPS):
+            raise TimelineError(f"{k} must be between {lo} and {hi}")
+        cur[k] = round(v, 4)
+    grade = {k: float(cur.get(k, GRADE_DEFAULTS[k])) for k in GRADE_RANGES}
+    if grade == GRADE_DEFAULTS:
+        c.pop("grade", None)
+    else:
+        c["grade"] = grade
     return c["id"]
 
 

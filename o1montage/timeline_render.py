@@ -65,6 +65,22 @@ def mask_png(shape, w, h, feather, invert, cache_dir) -> Path:
     return out
 
 
+def _grade(c) -> str:
+    """Brightness, contrast and saturation through eq; warmth through colorbalance. A flat grade adds nothing."""
+    g = c.get("grade") or {}
+    if not g:
+        return ""
+    out = []
+    b, ct, sa = float(g.get("brightness", 0.0)), float(g.get("contrast", 1.0)), float(g.get("saturation", 1.0))
+    if abs(b) > 1e-9 or abs(ct - 1.0) > 1e-9 or abs(sa - 1.0) > 1e-9:
+        out.append(f"eq=brightness={b:.3f}:contrast={ct:.3f}:saturation={sa:.3f}")
+    warm = float(g.get("warmth", 0.0))
+    if abs(warm) > 1e-9:
+        # colorchannelmixer is the one that actually moves a neutral grey; colorbalance cancels it out on midtones
+        out.append(f"colorchannelmixer=rr={1.0 + warm * 0.12:.3f}:bb={1.0 - warm * 0.12:.3f}")
+    return "".join(f"{f}," for f in out)
+
+
 def _chroma(c) -> str:
     """A colorkey on the clip's picture, so the track below shows through the flat colour."""
     ch = c.get("chroma") or {}
@@ -119,7 +135,7 @@ def build(doc: dict, out, crf=20) -> list:
         if t["kind"] == "video":
             if m["kind"] == "image":
                 vf.append(f"[{i}:v]scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps={fps},"
-                          f"format=yuva420p,{_chroma(c)}trim=duration={T.clip_len(c):.6f},setpts=PTS-STARTPTS+{c['start']:.6f}/TB,format=yuva420p[v{i}]")
+                          f"format=yuva420p,{_grade(c)}{_chroma(c)}trim=duration={T.clip_len(c):.6f},setpts=PTS-STARTPTS+{c['start']:.6f}/TB,format=yuva420p[v{i}]")
                 vlabels.append((i, c))
             elif m["kind"] == "video":
                 kf = c.get("kf") or {}
@@ -134,6 +150,7 @@ def build(doc: dict, out, crf=20) -> list:
                 else:
                     vf.append(f"[{i}:v]trim=start={c['in']:.6f}:end={c['out'] + tail.get(c['id'], 0.0) * float(c['speed']):.6f},setpts=(PTS-STARTPTS)/{c['speed']:.6f}+{c['start']:.6f}/TB,"
                               f"scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps={fps},format=yuva420p,"
+                              + _grade(c)
                               + _chroma(c)
                               + (f"fade=t=in:st={c['start']:.6f}:d={fade_in[c['id']]:.6f}:alpha=1," if c["id"] in fade_in else "")
                               + f"trim=duration={T.clip_len(c) + tail.get(c['id'], 0.0):.6f}[v{i}]")

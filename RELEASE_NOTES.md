@@ -1,3 +1,21 @@
+# v0.45.0
+
+## English
+- Colour, first slice (M5): select a picture clip and set brightness, contrast, saturation and warmth, or press "reset" to take it back to the original. The render applies them before anything else on the clip, so a grade and a mask or a key can sit on the same shot.
+- The four controls are validated and a clip with all four at their defaults carries no grade at all, so existing timelines render exactly as they did.
+- Warmth is a red/blue channel mix rather than ffmpeg's colorbalance: colorbalance cancels itself out on a neutral midtone (measured 128/128/128 with a +0.15 shift), while the channel mix actually moves it.
+- `scripts/check_grade.py` is 4 of 4 with real clicks in Chrome: the inspector writes all four values to the server document, and a mid grey renders at 204/200/190, brighter and warmer than the 128/128/128 it started from.
+- `tests/test_timeline_grade.py` covers the validation, refusing an audio clip, a render that really brightens, and saturation set to zero taking the colour out.
+- Not verified yet: colour wheels, curves and a real scopes readout (the next slice), a log shot converted to Rec.709, and secondary correction with an HSL mask.
+
+## العربية
+- **اللون، أول جزء (M5):** اختار كليب صورة وحدد السطوع والتباين والتشبّع والحرارة، أو اضغط "رجّع" يرجع الأصل. الرندر بيطبّقهم قبل أي حاجة تانية على الكليب، فالتصحيح يقدر يقعد مع قناع أو مفتاح على نفس اللقطة.
+- الأربع خانات متحققة، والكليب اللي كلهم على القيم الأصلية مبيبقاش عليه تصحيح أصلاً، فالتايم لاينات القديمة بتتصدر زي ما هي بالظبط.
+- الحرارة بتتعمل بمزج قناتي الأحمر والأزرق مش بـcolorbalance بتاع ffmpeg: الـcolorbalance بيلغي نفسه على الرمادي المتوسط (مقاس 128/128/128 مع إزاحة +0.15)، والمزج فعلاً بيحرّكه.
+- `scripts/check_grade.py` ٤ من ٤ بضغطات حقيقية في Chrome: الخصائص بتكتب الأربع قيم على مستند السيرفر، والرمادي المتوسط بيطلع 204/200/190، أفتح وأدفأ من 128/128/128 اللي بدأ منها.
+- `tests/test_timeline_grade.py` بيغطي التحقق، ورفض كليب صوت، ورندر بيbrighten فعلاً، والتشبّع على صفر بيشيل اللون.
+- لسه ما اتأكدش: عجلات اللون والمنحنيات وقراءة Scopes حقيقية (الجزء الجاي)، ولقطة Log بتتحول لـRec.709، والتصحيح الثانوي بقناع HSL.
+
 # v0.44.0
 
 ## English

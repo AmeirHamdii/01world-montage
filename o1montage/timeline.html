@@ -226,6 +226,12 @@ video{width:100%;border-radius:8px;margin-top:8px;background:#000}
         <div class="row"><label id="lXf">انتقال</label><select id="pXf" style="flex:1"><option value="">بدون</option><option value="dissolve">تلاشي متبادل</option></select></div>
         <div class="row"><label id="lXfD">مدة الانتقال</label><input id="pXfD" type="number" step="0.1" min="0.1" max="3" value="0.5" dir="ltr"></div>
         <div class="row"><button class="btn" style="flex:1" onclick="setXf()">طبّق الانتقال</button></div>
+        <div class="row"><label id="lGrB">سطوع</label><input id="pGrB" type="number" step="0.02" min="-0.5" max="0.5" value="0" dir="ltr"></div>
+        <div class="row"><label id="lGrC">تباين</label><input id="pGrC" type="number" step="0.05" min="0.3" max="2.5" value="1" dir="ltr"></div>
+        <div class="row"><label id="lGrS">تشبّع</label><input id="pGrS" type="number" step="0.05" min="0" max="2" value="1" dir="ltr"></div>
+        <div class="row"><label id="lGrW">حرارة</label><input id="pGrW" type="number" step="0.05" min="-1" max="1" value="0" dir="ltr"></div>
+        <div class="row"><button class="btn" style="flex:1" onclick="setGrade()">طبّق التصحيح</button>
+          <button class="btn" onclick="resetGrade()">رجّع</button></div>
         <div class="row"><label id="lMk">قناع</label><select id="pMk" style="flex:1"><option value="">بدون</option>
           <option value="circle">دائرة</option><option value="pill">كبسولة</option><option value="rounded">مستدير</option></select></div>
         <div class="row"><label id="lMkF">نعومة الحافة</label><input id="pMkF" type="number" step="0.01" min="0" max="0.5" value="0.05" dir="ltr"></div>
@@ -593,6 +599,24 @@ async function setXf(){
     const x=clipOf(c.id).xfade||{};
     toast(x.dur?('انتقال '+x.type+' · '+x.dur+'s'):'اتشال الانتقال');
   }catch(e){}
+}
+
+// ---- colour: a plain grade per clip, applied on the render ----
+async function setGrade(){
+  const c=sel?clipOf(sel):null;if(!c)return;
+  const num=(id,d)=>{const v=+$(id).value;return isFinite(v)?v:d};
+  try{
+    await op('set_grade',{cid:c.id,brightness:num('pGrB',0),contrast:num('pGrC',1),
+      saturation:num('pGrS',1),warmth:num('pGrW',0)});
+    const g=clipOf(c.id).grade||{};
+    toast(Object.keys(g).length?('التصحيح: '+JSON.stringify(g)):'التصحيح زي الأصل');
+  }catch(e){}
+}
+async function resetGrade(){
+  const c=sel?clipOf(sel):null;if(!c)return;
+  try{await op('set_grade',{cid:c.id,brightness:0,contrast:1,saturation:1,warmth:0});
+    $('pGrB').value=0;$('pGrC').value=1;$('pGrS').value=1;$('pGrW').value=0;
+    toast('التصحيح اترجّع');}catch(e){}
 }
 
 // ---- masks: a shape drawn by the app itself, so nothing borrowed comes into the repo ----
