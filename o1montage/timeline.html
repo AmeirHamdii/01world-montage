@@ -293,6 +293,15 @@ video{width:100%;border-radius:8px;margin-top:8px;background:#000}
         </div>
       </div>
       <div id="vidWrap"></div>
+      <div class="row" style="margin-top:6px">
+        <button class="btn" id="safeBtn" onclick="toggleSafe()">المناطق الآمنة</button>
+        <select id="safePlat" style="flex:1" onchange="drawSafe()">
+          <option value="reels">ريلز / تيك توك 9:16</option>
+          <option value="feed">فيد 4:5</option>
+          <option value="yt">يوتيوب 16:9</option>
+        </select>
+      </div>
+      <div id="safeWrap" style="display:none;margin-top:6px"></div>
     </div>
   </section>
 </div>
@@ -677,6 +686,22 @@ async function setCurve(){
     const cv=clipOf(c.id).curve||{};
     toast(Object.keys(cv).length?('المنحنى: '+JSON.stringify(cv)):'المنحنى زي الأصل');
   }catch(e){}
+}
+
+// ---- safe areas: where the platforms cover the picture with their own UI ----
+// reels/tiktok: 10% top and bottom, 6% sides; feed 4:5: 6% top and bottom; youtube: 5% all round
+const SAFE={reels:{t:0.10,b:0.10,l:0.06,r:0.06},feed:{t:0.06,b:0.06,l:0.05,r:0.05},yt:{t:0.05,b:0.05,l:0.05,r:0.05}};
+function safeOn(){return $('safeWrap').style.display!=='none'}
+function toggleSafe(){$('safeWrap').style.display=safeOn()?'none':'block';if(safeOn())drawSafe()}
+function drawSafe(){
+  if(!safeOn())return;
+  const s=SAFE[$('safePlat').value]||SAFE.reels;
+  const W=Math.min(300,$('vidWrap').clientWidth||300),H=Math.round(W*16/9);
+  const box=(inset,label,color)=>`<div style="position:absolute;left:${inset.l*100}%;right:${inset.r*100}%;top:${inset.t*100}%;bottom:${inset.b*100}%;border:1px dashed ${color};border-radius:4px"><span style="position:absolute;top:-14px;right:2px;font:600 9px Sans;color:${color};direction:ltr">${label}</span></div>`;
+  $('safeWrap').innerHTML=`<div style="position:relative;width:${W}px;height:${H}px;background:#0B2A31;border-radius:6px;margin:0 auto">
+    ${box({t:0,b:0,l:0,r:0},'frame','#5A7D84')}
+    ${box({t:s.t,b:s.b,l:s.l,r:s.r},'safe','#8FD6C4')}
+    ${box({t:0.14,b:0.26,l:0.08,r:0.18},'caption/UI','#FF8A70')}</div>`;
 }
 
 // ---- waveform: ffmpeg's own luma waveform of the clip ----

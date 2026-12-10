@@ -1,3 +1,17 @@
+# v0.52.0
+
+## English
+- Safe areas (M6, first slice): a button beside the preview draws three guides over the frame, the frame edge, the platform's safe area and the strip the platform covers with its own caption and buttons. The platform selector switches between reels/TikTok 9:16, feed 4:5 and YouTube 16:9.
+- The guides are drawn on top of the picture and change nothing in the timeline or the render, and they start hidden.
+- `scripts/check_safe_areas.py` is 5 of 5 with real clicks in Chrome: the guides start hidden, the button draws three boxes, the reels inset measures 10% top and 6% at the side, YouTube measures 5% all round, and a second press hides them again.
+- Not verified yet: a subject measured against the guides on a real reel, and the 4:5 and 16:9 insets by eye (the numbers are checked, the look is not).
+
+## العربية
+- **المناطق الآمنة (M6، أول جزء):** زرار جنب المعاينة بيرسم تلات إرشادات على الفريم: حد الفريم، ومنطقة الأمان بتاعة المنصة، والشريط اللي المنصة بتغطيه بكابشن وأزرارها. اختيار المنصة بيبدّل بين ريلز/تيك توك 9:16 وفيد 4:5 ويوتيوب 16:9.
+- الإرشادات بتترسم فوق الصورة ومش بتغيّر حاجة في التايم لاين ولا في الرندر، وبتظهر مطفية في الأول.
+- `scripts/check_safe_areas.py` ٥ من ٥ بضغطات حقيقية في Chrome: الإرشادات مطفية، والزرار بيرسم تلات صناديق، وهوامش الريلز مقاسة 10% فوق و6% على الجنب، ويوتيوب 5% من كل ناحية، وضغطة تانية بتخفيها.
+- لسه ما اتأكدش: جسم حقيقي بيتقاس على الإرشادات في ريل، وهوامش 4:5 و16:9 بالعين (الأرقام متأكد منها، الشكل لأ).
+
 # v0.51.0
 
 ## English
