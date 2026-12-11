@@ -309,6 +309,15 @@ video{width:100%;border-radius:8px;margin-top:8px;background:#000}
         <div class="row" style="margin-top:6px"><input id="lookName" placeholder="اسم القالب" style="flex:1"><button class="btn" id="lookSave" onclick="lookSave()">احفظ شكل الكليب</button></div>
         <div id="lookList" style="font-size:11px;margin-top:6px"></div>
       </div>
+      <div id="welcome" style="display:none" class="card">
+        <div style="font-size:13px;font-weight:600;margin-bottom:6px">أهلاً بيك في 01 World Montage</div>
+        <div style="font-size:11px;line-height:1.7">
+          ١) ارفع ميديا من اليمين، أو اسحب الملفات على المسار.<br>
+          ٢) رتّب المقاطع على التايم لاين، واقصّ وقصّر زي ما تحب.<br>
+          ٣) اضغط «رندر» في الأعلى، وهتلاقي الملف في مساحة العمل.
+        </div>
+        <div class="row" style="margin-top:8px"><button class="btn pri" id="welcomeGo" onclick="welcomeDone()">يلا نبدأ</button></div>
+      </div>
       <div class="card" style="margin-top:8px">
         <div style="font-size:11px;color:var(--mut);margin-bottom:4px">الترجمة</div>
         <div id="trStatus" style="font-size:11px"></div>
@@ -739,6 +748,19 @@ function drawSafe(){
     ${box({t:s.t,b:s.b,l:s.l,r:s.r},'safe','#8FD6C4')}
     ${box({t:0.14,b:0.26,l:0.08,r:0.18},'caption/UI','#FF8A70')}</div>`;
 }
+
+// ---- first run: a short welcome that shows once ----
+async function welcomeCheck(){
+  try{
+    const r=await (await fetch('/api/onboarding')).json();
+    if(r.first_run){$('welcome').style.display='block';$('welcome').scrollIntoView({block:'center'})}
+  }catch(e){}
+}
+async function welcomeDone(){
+  try{await (await fetch('/api/onboarding/done',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).json()}catch(e){}
+  $('welcome').style.display='none';
+}
+setTimeout(welcomeCheck,800);
 
 // ---- optional translation: the size is shown first, the download only starts after a yes ----
 async function trRefresh(){

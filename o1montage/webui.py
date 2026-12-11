@@ -145,6 +145,8 @@ class H(BaseHTTPRequestHandler):
         if u.path == "/api/translate":
             TR = translate_setup()
             return self._send(200, {**TR.status(), "size": TR.size()})
+        if u.path == "/api/onboarding":
+            return self._send(200, {"first_run": not (WORK / "onboarded").exists()})
         if u.path == "/api/plugins":
             from . import plugins as PL
             return self._send(200, {"plugins": PL.list_plugins(WORK)})
@@ -318,6 +320,9 @@ class H(BaseHTTPRequestHandler):
             if u.path == "/api/translate/try":
                 b = json.loads(raw or b"{}")
                 return self._send(200, {"lines": translate_setup().translate([str(x) for x in (b.get("lines") or [])])})
+            if u.path == "/api/onboarding/done":
+                (WORK / "onboarded").write_text("1", encoding="utf-8")
+                return self._send(200, {"first_run": False})
             if u.path == "/api/plugins/run":
                 from . import plugins as PL
                 b = json.loads(raw or b"{}")

@@ -233,6 +233,8 @@ def _main(argv=None):
     sk.add_argument("--x", type=float, default=0.2, help="overlay: start x, 0 to 1"); sk.add_argument("--ground", type=float, default=0.92, help="overlay: floor line, 0 to 1")
     sk.add_argument("--size", type=float, default=0.34, help="overlay: figure height as a fraction of the video"); sk.add_argument("--start", type=float, default=0.0, help="overlay: start second")
     sk.add_argument("--no-loop", action="store_true"); sk.add_argument("--sheet", help="also write a contact sheet PNG")
+    sc = sub.add_parser("shortcut", help="write a desktop shortcut that opens the editor from an icon (no terminal)")
+    sc.add_argument("--folder", help="where to put it (default: your Desktop)")
     u = sub.add_parser("ui", help="open the local visual editor in your browser (Windows, Linux, macOS)")
     u.add_argument("--port", type=int, default=8787); u.add_argument("--host", default="127.0.0.1"); u.add_argument("--no-open", action="store_true")
 
@@ -531,6 +533,10 @@ def _main(argv=None):
             _p(agent.plan_only(a.idea, a.scenes, a.lang, bool(a.video), not a.no_llm))
         else:
             _p(agent.produce(a.idea, a.out, a.video, a.scenes, a.lang, a.quality, a.preset, a.transcript, not a.no_llm))
+    elif a.cmd == "shortcut":
+        from . import launcher as L
+        for f in L.all_for_this_platform(a.folder):
+            print(f)
     elif a.cmd == "ui":
         from . import webui
         webui.serve(a.host, a.port, open_browser=not a.no_open)

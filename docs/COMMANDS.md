@@ -1,4 +1,4 @@
-# Command reference (v0.60.1)
+# Command reference (v0.61.0)
 
 Generated from the program itself by `scripts/gen_commands.py`. Every command: `python -m o1montage <command> --help` (Windows: `.\01world-montage.cmd <command> --help`).
 
@@ -36,6 +36,7 @@ Generated from the program itself by `scripts/gen_commands.py`. Every command: `
 | `highlights` | find the best moments of a long video and cut each into a captioned reel |
 | `analyze` | measure the editing style of a reference video |
 | `stickman` | stickman animation from text commands: transparent WebM, GIF, MP4, or overlay on a video |
+| `shortcut` | write a desktop shortcut that opens the editor from an icon (no terminal) |
 | `ui` | open the local visual editor in your browser (Windows, Linux, macOS) |
 
 ## making-of
@@ -950,6 +951,16 @@ options:
   --start START         overlay: start second
   --no-loop
   --sheet SHEET         also write a contact sheet PNG
+```
+
+## shortcut
+
+```
+usage: 01world-montage shortcut [-h] [--folder FOLDER]
+
+options:
+  -h, --help       show this help message and exit
+  --folder FOLDER  where to put it (default: your Desktop)
 ```
 
 ## ui

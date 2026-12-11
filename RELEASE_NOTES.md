@@ -1,3 +1,17 @@
+# v0.61.0
+
+## English
+- Desktop shortcut (M8): `01world-montage shortcut` writes a shortcut that opens the editor from an icon with no terminal: a `.desktop` file on Linux, a `.cmd` on Windows, a `.command` on macOS. It goes to the Desktop by default, nothing is installed system-wide, and deleting the file undoes it.
+- First run: the editor shows a short welcome the first time with the three steps (import, arrange, render), then never again. The flag lives next to the projects.
+- Measured on this machine with `scripts/check_m8_first_run.py`: the editor answers 208 ms after launch, a 60-clip project saves in 1 ms and reopens in 0 ms, and ten seconds of 1080x1920 render in 8.2 s, faster than real time.
+- Not verified: Windows and macOS were not run. The shortcuts for those two are written and tested as files, but only the Linux one has been executed here, and there is no Windows or Mac machine in this environment. Packaging into a real `.exe`/`.app` bundle is still open.
+
+## العربية
+- **اختصار سطح المكتب (M8):** `01world-montage shortcut` بيكتب اختصار بيفتح المحرر من أيقونة من غير تيرمنال: ملف `.desktop` على لينكس، و`.cmd` على ويندوز، و`.command` على ماك. بيروح على سطح المكتب افتراضيًا، ومفيش أي تثبيت على النظام، ومسح الملف بيلغي كل حاجة.
+- **أول تشغيل:** المحرر بيعرض ترحيب قصير أول مرة فيه التلات خطوات (ارفع، رتّب، رندر)، وبعدها مبيظهرش تاني. العلامة بتتخزن جنب المشاريع.
+- **القياس على الجهاز ده** بـ`scripts/check_m8_first_run.py`: المحرر بيرد بعد ٢٠٨ مللي ثانية من التشغيل، ومشروع ٦٠ مقطع بيتحفظ في ١ مللي وبيتفتح في ٠ مللي، وعشر ثواني 1080x1920 بتترندر في ٨.٢ ثانية — أسرع من الوقت الحقيقي.
+- **لسه ما اتأكدش:** ويندوز وماك مش اشتغلوا. اختصاراتهم بتتكتب وبتتفحص كملفات، بس اللي اتنفّذ هنا لينكس بس، ومفيش جهاز ويندوز أو ماك في البيئة دي. والتغليف في `.exe`/`.app` حقيقي لسه مفتوح.
+
 # v0.60.1
 
 ## English
