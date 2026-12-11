@@ -136,6 +136,9 @@ class H(BaseHTTPRequestHandler):
             if not p.is_file():
                 return self._send(404, {"error": "timeline page missing"})
             return self._send(200, p.read_text(encoding="utf-8").encode("utf-8"), "text/html; charset=utf-8")
+        if u.path == "/api/brand":
+            from . import brand_kit as BK
+            return self._send(200, {"kits": BK.kits(WORK)})
         if u.path == "/api/queue":
             return self._send(200, {"jobs": export_queue().list()})
         if u.path == "/api/timeline":
@@ -298,6 +301,27 @@ class H(BaseHTTPRequestHandler):
                 if u.path.endswith("save"):
                     return self._send(200, projects.save(b["name"], b.get("state") or {}, WORK))
                 return self._send(200, {"deleted": projects.delete(b["name"], WORK)})
+            if u.path == "/api/brand/save-look":
+                from . import brand_kit as BK
+                b = json.loads(raw or b"{}")
+                st = studio()
+                look = BK.grab(st.sess.doc, b["cid"])
+                BK.save_look(b.get("name") or "قالب", WORK, look, b.get("kit") or BK.DEFAULT_KIT)
+                return self._send(200, {"kits": BK.kits(WORK), "look": look})
+            if u.path == "/api/brand/apply":
+                from . import brand_kit as BK
+                b = json.loads(raw or b"{}")
+                st = studio()
+                look = BK.look(b.get("name") or "", WORK, b.get("kit") or BK.DEFAULT_KIT)
+                with st.lock:
+                    st.sess.do(BK.apply, b["cid"], look, label="apply_look")
+                out = st.state(); out["applied"] = b["cid"]
+                return self._send(200, out)
+            if u.path == "/api/brand/delete-look":
+                from . import brand_kit as BK
+                b = json.loads(raw or b"{}")
+                BK.delete_look(b.get("name") or "", WORK, b.get("kit") or BK.DEFAULT_KIT)
+                return self._send(200, {"kits": BK.kits(WORK)})
             if u.path == "/api/queue/add":
                 from . import export_settings as ES
                 b = json.loads(raw or b"{}")

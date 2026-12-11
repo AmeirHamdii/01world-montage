@@ -303,6 +303,13 @@ video{width:100%;border-radius:8px;margin-top:8px;background:#000}
       </div>
       <div id="safeWrap" style="display:none;margin-top:6px"></div>
       <div class="card" style="margin-top:8px">
+        <div style="font-size:11px;color:var(--mut);margin-bottom:4px">هوية العلامة</div>
+        <div class="row"><select id="brandKit" style="flex:1" onchange="brandRefresh()"></select></div>
+        <div id="brandSw" style="display:flex;gap:4px;margin-top:6px"></div>
+        <div class="row" style="margin-top:6px"><input id="lookName" placeholder="اسم القالب" style="flex:1"><button class="btn" id="lookSave" onclick="lookSave()">احفظ شكل الكليب</button></div>
+        <div id="lookList" style="font-size:11px;margin-top:6px"></div>
+      </div>
+      <div class="card" style="margin-top:8px">
         <div style="font-size:11px;color:var(--mut);margin-bottom:4px">طابور التصدير</div>
         <div class="row"><input id="qName" placeholder="اسم التصدير" style="flex:1"><button class="btn" id="qAdd" onclick="queueAdd()">أضف للطابور</button></div>
         <div class="row" style="margin-top:4px"><select id="qPreset" style="flex:1"><option value="native">زي المشروع</option><option value="k4">K4</option></select></div>
@@ -710,6 +717,36 @@ function drawSafe(){
     ${box({t:s.t,b:s.b,l:s.l,r:s.r},'safe','#8FD6C4')}
     ${box({t:0.14,b:0.26,l:0.08,r:0.18},'caption/UI','#FF8A70')}</div>`;
 }
+
+// ---- brand kit: the colours of the brand, and looks saved from one clip to reuse on others ----
+let brandKits={};
+async function brandRefresh(){
+  try{
+    const r=await (await fetch('/api/brand')).json();brandKits=r.kits||{};
+    const names=Object.keys(brandKits);
+    const sel=$('brandKit');const keep=sel.value;
+    sel.innerHTML=names.map(n=>`<option value="${n}">${n}</option>`).join('');
+    if(keep&&names.includes(keep))sel.value=keep;
+    const k=brandKits[sel.value]||{colors:{},looks:{}};
+    $('brandSw').innerHTML=Object.entries(k.colors||{}).map(([n,c])=>`<span title="${n} ${c}" style="flex:1;height:16px;border-radius:3px;background:${c};border:1px solid #0B2A31"></span>`).join('');
+    const looks=Object.entries(k.looks||{});
+    $('lookList').innerHTML=looks.length?looks.map(([n,v])=>`<div style="display:flex;gap:6px;align-items:center;padding:2px 0;border-top:1px solid #12414b">
+      <span style="flex:1">${n.replace(/[<>&]/g,'')}</span><span style="color:var(--mut);font:10px Sans;direction:ltr">${v.saved||''}</span>
+      <button class="btn" style="padding:1px 6px" onclick="lookApply('${n.replace(/'/g,"")}')">طبّق</button></div>`).join(''):'<div style="color:var(--mut)">مفيش قوالب لسه</div>';
+  }catch(e){}
+}
+async function lookSave(){
+  if(!sel){toast('اختار كليب الأول');return}
+  const n=$('lookName').value.trim();if(!n)return;
+  try{await (await fetch('/api/brand/save-look',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n,cid:sel,kit:$('brandKit').value})})).json();
+    $('lookName').value='';brandRefresh();toast(tr('saved'))}catch(e){}
+}
+async function lookApply(name){
+  if(!sel){toast('اختار كليب الأول');return}
+  try{const s=await (await fetch('/api/brand/apply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,cid:sel,kit:$('brandKit').value})})).json();
+    if(s&&s.settings)setState(s);brandRefresh();toast(tr('apply'))}catch(e){}
+}
+setTimeout(brandRefresh,650);
 
 // ---- export queue: several renders in a row, each with its own name and status ----
 const QST={queued:'في الانتظار',running:'بيرندر…',done:'خلص',error:'خطأ'};

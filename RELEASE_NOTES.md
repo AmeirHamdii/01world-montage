@@ -1,3 +1,19 @@
+# v0.55.0
+
+## English
+- Brand kit (M6): a panel holds the brand's colours and handle. The 01 World kit is built in with petrol, sand, coral and mint and the handle @01worldagency, and the swatches are drawn in the panel.
+- Look templates: save the colour work of the selected clip (grade, wheels, curve, log transfer, secondary, chroma, mask) as a named template in the kit, then put it on any other clip with one button. Timing is never part of a template, so applying one never moves a clip.
+- Templates are stored on disk, so they survive a restart, and a saved template is a copy: changing the clip afterwards does not change the template. Nothing is applied unless the button is pressed, and projects that never use it behave as before.
+- `tests/test_brand_kit.py` 6 of 6. `scripts/check_brand_kit.py` 5 of 5 with real clicks: the four colours are drawn, a look saved from clip 1 carries its grade and transfer, and applying it to clip 2 gives the same grade while clip 2 keeps its place on the timeline.
+- Not verified yet: a template applied across a whole track at once, and a look that uses a mask or a secondary read back by eye on real footage.
+
+## العربية
+- **هوية العلامة (M6):** بانل فيه ألوان البراند والهاندل. هوية «01 World» موجودة جاهزة (petrol وsand وcoral وmint و@01worldagency)، والألوان بتظهر كسواتش في البانل.
+- **قوالب الشكل:** بتحفظ شغل اللون بتاع الكليب المختار (تصحيح لون، عجلات، منحنى، لقطة Log، تصحيح ثانوي، كروما، قناع) كقالب باسم في الهوية، وبتطبّقه على أي كليب تاني بزرار واحد. التوقيت مش جزء من القالب، فالتطبيق عمره ما بيحرّك كليب.
+- القوالب محفوظة على الديسك فبتفضل بعد إعادة التشغيل، والقالب نسخة مش ربط: تعديل الكليب بعد الحفظ مش بيغيّر القالب. مفيش حاجة بتتطبّق غير لما تدوس، والمشاريع اللي مش بتستخدمه زي ما هي.
+- `tests/test_brand_kit.py` ٦ من ٦. `scripts/check_brand_kit.py` ٥ من ٥ بضغطات حقيقية: الأربع ألوان مرسومة، وقالب محفوظ من الكليب الأول شايل التصحيح والـtransfer، وتطبيقه على الكليب التاني بيدّي نفس التصحيح والكليب بيفضل في مكانه.
+- لسه ما اتأكدش: تطبيق قالب على مسار كامل مرة واحدة، وقالب فيه قناع أو تصحيح ثانوي بالعين على مادة حقيقية.
+
 # v0.54.0
 
 ## English
