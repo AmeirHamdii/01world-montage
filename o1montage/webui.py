@@ -299,8 +299,11 @@ class H(BaseHTTPRequestHandler):
                     return self._send(200, projects.save(b["name"], b.get("state") or {}, WORK))
                 return self._send(200, {"deleted": projects.delete(b["name"], WORK)})
             if u.path == "/api/queue/add":
+                from . import export_settings as ES
                 b = json.loads(raw or b"{}")
-                return self._send(200, export_queue().add(studio().sess.doc, b.get("name") or ""))
+                doc = studio().sess.doc
+                st = ES.resolve(doc, b.get("preset") or "native", b.get("fps"), b.get("crf"))
+                return self._send(200, export_queue().add(doc, b.get("name") or "", settings=st))
             if u.path == "/api/queue/run":
                 return self._send(200, export_queue().run())
             if u.path == "/api/queue/clear":

@@ -1,3 +1,19 @@
+# v0.54.0
+
+## English
+- K4 export (M6): a preset in the export queue renders the same timeline at 4K UHD, 3840x2160 for landscape projects and 2160x3840 for vertical ones, chosen to match the project's shape. The project itself keeps its own canvas size and is never resized.
+- The export also reports when the footage is smaller than the target, so a 4K file made from 1080 sources is labelled an enlargement instead of being presented as more detail.
+- Frame rate and quality (CRF) can be set per export; the default preset "as the project" renders exactly what it rendered before.
+- `tests/test_export_settings.py` 4 of 4. `scripts/check_k4_export.py` 8 of 8 with real renders: the plain export measures 1080x1920, the K4 export measures 2160x3840, a frame pulled from the K4 file is a real picture (mean 127, 684 colours), and a job queued as K4 carries those numbers.
+- Not verified yet: a K4 export of real 4K footage with a heavy grade, and how long a full-length reel takes at K4 (the check renders 1.2 seconds in about 3 seconds).
+
+## العربية
+- **تصدير K4 (M6):** بريسِت في طابور التصدير بيصدّر نفس التايم لاين بدقة 4K UHD — 3840x2160 للمشاريع العرضية و2160x3840 للرأسية، حسب شكل المشروع. المشروع نفسه بيفضل بمقاسه ومبيتغيّرش.
+- التصدير بيقول كمان لو المادة أصغر من المقاس المطلوب، فملف 4K من مادة 1080 بيتسمّى «تكبير» بدل ما يتقدّم كأنه تفاصيل أكتر.
+- الـFPS والجودة (CRF) بيتظبطوا لكل تصدير، والبريسِت الافتراضي «زي المشروع» بيصدّر بالظبط زي الأول.
+- `tests/test_export_settings.py` ٤ من ٤. `scripts/check_k4_export.py` ٨ من ٨ برندر حقيقي: التصدير العادي مقاسه 1080x1920، والـK4 مقاسه 2160x3840، وفريم مسحوب من ملف K4 صورة حقيقية (متوسط 127 و684 لون)، والتصدير المتضاف كـK4 شايل الأرقام دي.
+- لسه ما اتأكدش: تصدير K4 لمادة 4K حقيقية بتصحيح لون تقيل، ووقت ريل كامل على K4 (الفحص بيصدّر ١.٢ ثانية في حوالي ٣ ثواني).
+
 # v0.53.0
 
 ## English

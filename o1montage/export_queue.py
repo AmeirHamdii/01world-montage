@@ -24,7 +24,7 @@ class ExportQueue:
         self._thread: threading.Thread | None = None
 
     # ---- adding ----
-    def add(self, doc: dict, name: str = "", out: str | None = None) -> dict:
+    def add(self, doc: dict, name: str = "", out: str | None = None, settings: dict | None = None) -> dict:
         """Queue one render. The timeline is copied now, so later edits do not leak into it."""
         with self._lock:
             n = len(self.jobs) + 1
@@ -34,6 +34,7 @@ class ExportQueue:
                 "status": "queued",
                 "output": str(out) if out else "",
                 "error": "",
+                "settings": dict(settings or {}),
                 "doc": copy.deepcopy(doc),
             }
             self.jobs.append(job)
@@ -48,7 +49,7 @@ class ExportQueue:
 
     # ---- reading ----
     def public(self, job: dict) -> dict:
-        return {k: v for k, v in job.items() if k != "doc"}
+        return {k: v for k, v in job.items() if k not in ("doc",)}
 
     def list(self) -> list:
         with self._lock:
@@ -77,13 +78,14 @@ class ExportQueue:
         return {"jobs": self.list()}
 
     def _run_all(self, todo, render):
+        from . import export_settings as ES
         for job in todo:
             job["status"] = "running"
             job["started"] = time.time()
             out = Path(job["output"]) if job["output"] else self.work / "renders" / f"{job['id']}.mp4"
             out.parent.mkdir(parents=True, exist_ok=True)
             try:
-                render(job["doc"], out)
+                render(ES.doc_for(job["doc"], job.get("settings")), out)
                 job["output"] = str(out)
                 job["status"] = "done"
             except Exception as e:  # one bad job must not stop the rest

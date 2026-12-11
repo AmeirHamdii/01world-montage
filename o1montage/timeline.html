@@ -305,6 +305,7 @@ video{width:100%;border-radius:8px;margin-top:8px;background:#000}
       <div class="card" style="margin-top:8px">
         <div style="font-size:11px;color:var(--mut);margin-bottom:4px">طابور التصدير</div>
         <div class="row"><input id="qName" placeholder="اسم التصدير" style="flex:1"><button class="btn" id="qAdd" onclick="queueAdd()">أضف للطابور</button></div>
+        <div class="row" style="margin-top:4px"><select id="qPreset" style="flex:1"><option value="native">زي المشروع</option><option value="k4">K4</option></select></div>
         <div id="qList" style="font-size:11px;margin-top:6px"></div>
         <div class="row" style="margin-top:6px"><button class="btn pri" id="qRun" onclick="queueRun()">نفّذ الطابور</button><button class="btn" id="qClear" onclick="queueClear()">مسح</button></div>
       </div>
@@ -716,14 +717,14 @@ async function queueRefresh(){
   try{const r=await (await fetch('/api/queue')).json();const js=r.jobs||[];
     $('qList').innerHTML=js.length?js.map((j,i)=>`<div style="display:flex;gap:6px;padding:2px 0;border-top:1px solid #12414b">
       <span style="width:16px;color:var(--mut)">${i+1}</span>
-      <span style="flex:1">${(j.name||'').replace(/[<>&]/g,'')}</span>
+      <span style="flex:1">${(j.name||'').replace(/[<>&]/g,'')}${(j.settings&&j.settings.preset==='k4')?' <b style="color:#8FD6C4">K4</b>':''}</span>
       <span style="color:${j.status==='error'?'#FF8A70':j.status==='done'?'#8FD6C4':'var(--mut)'}">${QST[j.status]||j.status}</span></div>
       ${j.output?`<div style="font:10px Sans;direction:ltr;color:var(--mut);text-align:left">${j.output.split('/').pop()}</div>`:''}`).join(''):'<div style="color:var(--mut)">الطابور فاضي</div>';
   }catch(e){}
 }
 async function queueAdd(){
-  const n=$('qName').value.trim();
-  try{await (await fetch('/api/queue/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n})})).json();
+  const n=$('qName').value.trim(), preset=$('qPreset')?$('qPreset').value:'native';
+  try{await (await fetch('/api/queue/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n,preset})})).json();
     $('qName').value='';queueRefresh();toast(tr('add'))}catch(e){}
 }
 async function queueRun(){
