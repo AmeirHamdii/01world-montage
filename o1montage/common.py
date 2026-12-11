@@ -56,7 +56,14 @@ def ffmpeg() -> str:
     if env and Path(env).exists():
         _FF = env
     else:
-        _FF = shutil.which("ffmpeg")
+        # a packaged build carries its own ffmpeg next to the executable; use that before anything else
+        here = Path(sys.executable).parent if getattr(sys, "frozen", False) else None
+        for cand in ([here / "ffmpeg.exe", here / "ffmpeg", here / "_internal" / "ffmpeg.exe", here / "_internal" / "ffmpeg"]
+                     if here else []):
+            if cand.is_file():
+                _FF = str(cand)
+                return _FF
+        _FF = _FF or shutil.which("ffmpeg")
         if not _FF:
             try:
                 import imageio_ffmpeg

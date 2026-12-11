@@ -1,3 +1,17 @@
+# v0.62.3
+
+## English
+- Tried a smaller ffmpeg (80 MB instead of 172 MB) and **rejected it**. The render was identical: same 3.00 s, same 90 frames, same H.264 High and AAC LC streams, same 2.72 MB, same −15.8 LUFS, and the two frames compared pixel by pixel with a mean difference of 0.0.
+- What stopped it: `scripts/check_audio_mixer.py` failed with the smaller build. The delivery loudness came back unmeasured and the fader check failed, while both pass with the bundled build. The loudness measurement is the −14 LUFS gate, so the app keeps the ffmpeg imageio-ffmpeg ships.
+- `docs/FFMPEG_NEEDS.md` records what the code actually asks ffmpeg for, read out of the code, and corrects one thing I had written from memory: `drawtext` and `subtitles` are **not** used, captions are drawn with PIL and overlaid.
+- `packaging/build.py --ffmpeg PATH` can bundle a different binary, and `o1montage/common.py` prefers an ffmpeg that sits next to the packaged app, so a future smaller build can be dropped in once it measures clean.
+
+## العربية
+- **جرّبت ffmpeg أصغر (٨٠ ميجا بدل ١٧٢) ورفضته.** الرندر طلع متطابق: نفس ٣.٠٠ ثانية، ونفس ٩٠ فريم، ونفس ستريمات H.264 High وAAC LC، ونفس ٢.٧٢ ميجا، ونفس −15.8 LUFS، ومقارنة الفريم بالبكسل طلعت فرق متوسط **٠.٠**.
+- **اللي وقّفه:** `scripts/check_audio_mixer.py` فشل مع البيلد الأصغر — قياس الجهارة رجع غير مقروء وفحص الفيدر فشل، والاتنين بيعدّوا مع البيلد الحالي. وقياس الجهارة هو بوابة −14 LUFS، فالتطبيق فضل على ffmpeg اللي imageio-ffmpeg بتشيله.
+- `docs/FFMPEG_NEEDS.md` فيه اللي الكود بيطلبه من ffmpeg فعلاً، مقروء من الكود، وصحّحت حاجة كنت كتبتها من الذاكرة: `drawtext` و`subtitles` **مش مستخدمين**، الكابشن بيتحط كصورة من PIL.
+- `packaging/build.py --ffmpeg PATH` يقدر يشيل بيلد تاني، و`o1montage/common.py` بيفضّل ffmpeg اللي جنب التطبيق المغلّف، فأي بيلد أصغر مستقبلاً يتنزّل مكانه لو عدّى القياس.
+
 # v0.62.2
 
 ## English

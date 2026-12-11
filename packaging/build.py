@@ -32,6 +32,21 @@ def check_opencv() -> str:
     return "opencv-python-headless"
 
 
+def bundle_ffmpeg(folder: Path, path: str) -> Path:
+    """Put the given ffmpeg next to the app and drop the 165 MB copy imageio-ffmpeg ships, so only one is inside."""
+    src = Path(path)
+    if not src.is_file():
+        raise SystemExit(f"no ffmpeg at {src}")
+    dest = folder / ("ffmpeg.exe" if sys.platform.startswith("win") else "ffmpeg")
+    shutil.copy2(src, dest)
+    dest.chmod(0o755)
+    for d in folder.rglob("imageio_ffmpeg"):
+        b = d / "binaries"
+        if b.is_dir():
+            shutil.rmtree(b, ignore_errors=True)
+    return dest
+
+
 def build() -> Path:
     cmd = [sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--name", "01world-montage",
            "--onedir", "--console", "--collect-all", "imageio_ffmpeg", "--collect-submodules", "o1montage",
@@ -77,10 +92,17 @@ def size_mb(folder: Path) -> float:
 
 
 def main() -> int:
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--ffmpeg", help="bundle this ffmpeg binary instead of the one imageio-ffmpeg ships")
+    args = ap.parse_args()
     check_opencv()
     folder = build()
     before = size_mb(folder)
     removed = prune(folder)
+    if args.ffmpeg:
+        kept = bundle_ffmpeg(folder, args.ffmpeg)
+        print(f"bundled ffmpeg: {kept} ({kept.stat().st_size / 1e6:.0f} MB)")
     after = size_mb(folder)
     exe = folder / ("01world-montage.exe" if sys.platform.startswith("win") else "01world-montage")
     print(f"bundle: {after} MB after pruning (was {before} MB, {len(removed)} paths removed)")

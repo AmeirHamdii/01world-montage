@@ -1,6 +1,7 @@
 """Measure a reference video: cut rate, motion, face-size range (zoom), loudness. `01world-montage analyze video.mp4`. Research use: measure your own or licensed videos."""
-import cv2,numpy as np,sys,subprocess,imageio_ffmpeg,re
-F=imageio_ffmpeg.get_ffmpeg_exe()
+import cv2,numpy as np,sys,subprocess,re
+from .common import ffmpeg
+F=ffmpeg()
 def analyze(p):
     cap=cv2.VideoCapture(p); fps=cap.get(5) or 30; n=int(cap.get(7)); W,H=int(cap.get(3)),int(cap.get(4)); dur=n/fps
     cas=cv2.CascadeClassifier(cv2.data.haarcascades+'haarcascade_frontalface_default.xml')
