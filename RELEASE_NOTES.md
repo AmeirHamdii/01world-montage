@@ -1,3 +1,19 @@
+# v0.60.0
+
+## English
+- Optional translation (M7, last piece): a panel in the editor. Nothing is installed or downloaded until the user asks, and the size is shown before anything starts: the real numbers read live today are 82 MB for the Arabic-to-English model plus 80 KB for the engine.
+- Pressing "عايز أترجم" only shows the size and asks. The download starts after a yes, runs in the background while the editor stays usable, and afterwards it works offline with no network.
+- Nothing large is in the repo: no models, no engine. The engine is argostranslate (free, Apache-2.0); the size is read from the model file's own headers without downloading the body.
+- `tests/test_translate.py` 6 of 6. `scripts/check_translation.py` 8 of 8 with real clicks: the panel shows 210 MB in the stub run, opening the question starts nothing, the yes starts the download and it ends ready offline, and translation returns one line per line.
+- Not verified yet: a real download of the actual model through this panel (the check uses a stubbed engine so it does not pull 82 MB on every run), and translation of a full reviewed transcript.
+
+## العربية
+- **ترجمة اختيارية (M7، آخر جزء):** بانل في الواجهة. مفيش أي تثبيت أو تحميل غير لما المستخدم يطلب، والحجم بيظهر قبل أي حاجة تبدأ: الأرقام الحقيقية المقروءة النهاردة ٨٢ ميجا لموديل عربي→إنجليزي و٨٠ كيلو للمحرّك.
+- «عايز أترجم» بتعرض الحجم وتسأل بس. التحميل بيبدأ بعد الموافقة، وبيشتغل في الخلفية والبرنامج شغال، وبعدها بيشتغل أوفلاين من غير نت.
+- مفيش حاجة كبيرة في الريبو: لا موديلات ولا محرّك. المحرّك argostranslate (مجاني، Apache-2.0)، والحجم بيتقرا من هيدرز ملف الموديل نفسه من غير تحميل الجسم.
+- `tests/test_translate.py` ٦ من ٦. `scripts/check_translation.py` ٨ من ٨ بضغطات حقيقية: البانل بيعرض الحجم، وفتح السؤال مش بيبدأ أي تحميل، والموافقة بتبدأ التحميل وينتهي جاهز أوفلاين، والترجمة بترجّع سطر لكل سطر.
+- لسه ما اتأكدش: تحميل حقيقي للموديل من البانل ده (الفحص بيستخدم محرّك بديل عشان ميسحبش ٨٢ ميجا كل تشغيل)، وترجمة ترانسكريبت كامل.
+
 # v0.59.1
 
 ## English

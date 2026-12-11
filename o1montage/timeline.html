@@ -310,6 +310,12 @@ video{width:100%;border-radius:8px;margin-top:8px;background:#000}
         <div id="lookList" style="font-size:11px;margin-top:6px"></div>
       </div>
       <div class="card" style="margin-top:8px">
+        <div style="font-size:11px;color:var(--mut);margin-bottom:4px">الترجمة</div>
+        <div id="trStatus" style="font-size:11px"></div>
+        <div class="row" style="margin-top:4px"><button class="btn" id="trAsk" onclick="trAsk()">عايز أترجم</button></div>
+        <div id="trConfirm" style="display:none;margin-top:4px;font-size:11px"></div>
+      </div>
+      <div class="card" style="margin-top:8px">
         <div style="font-size:11px;color:var(--mut);margin-bottom:4px">الإضافات</div>
         <div id="plugList" style="font-size:11px"></div>
       </div>
@@ -733,6 +739,31 @@ function drawSafe(){
     ${box({t:s.t,b:s.b,l:s.l,r:s.r},'safe','#8FD6C4')}
     ${box({t:0.14,b:0.26,l:0.08,r:0.18},'caption/UI','#FF8A70')}</div>`;
 }
+
+// ---- optional translation: the size is shown first, the download only starts after a yes ----
+async function trRefresh(){
+  try{
+    const s=await (await fetch('/api/translate')).json();
+    const done=s.model||s.done;
+    $('trStatus').innerHTML=done?'<span style="color:#8FD6C4">جاهزة أوفلاين</span>'
+      :(s.downloading?`<span style="color:#FF8A70">${s.stage||'بيحمّل'}</span>`:`مش متحمّلة — الحجم ${s.size?s.size.label:''}`);
+    if(done||s.downloading){$('trConfirm').style.display='none'}
+    return s;
+  }catch(e){return null}
+}
+async function trAsk(){
+  const s=await trRefresh();
+  if(!s||s.model||s.done)return;
+  $('trConfirm').style.display='block';
+  $('trConfirm').innerHTML=`<div>التحميل ${s.size?s.size.label:''} مرة واحدة بس، وبعدها بتشتغل أوفلاين. تحب أنزّل؟</div>
+    <div class="row" style="margin-top:4px"><button class="btn pri" id="trGo" onclick="trStart()">نزّل وابدأ</button></div>`;
+}
+async function trStart(){
+  $('trConfirm').style.display='none';
+  await (await fetch('/api/translate/start',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).json();
+  const poll=setInterval(async()=>{const s=await trRefresh();if(s&&!s.downloading)clearInterval(poll)},500);
+}
+setTimeout(trRefresh,750);
 
 // ---- plugins: small local files in the plugins folder that change the timeline ----
 async function pluginsRefresh(){

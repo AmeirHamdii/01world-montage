@@ -136,6 +136,9 @@ class H(BaseHTTPRequestHandler):
             if not p.is_file():
                 return self._send(404, {"error": "timeline page missing"})
             return self._send(200, p.read_text(encoding="utf-8").encode("utf-8"), "text/html; charset=utf-8")
+        if u.path == "/api/translate":
+            from . import translate as TR
+            return self._send(200, {**TR.status(), "size": TR.size()})
         if u.path == "/api/plugins":
             from . import plugins as PL
             return self._send(200, {"plugins": PL.list_plugins(WORK)})
@@ -304,6 +307,13 @@ class H(BaseHTTPRequestHandler):
                 if u.path.endswith("save"):
                     return self._send(200, projects.save(b["name"], b.get("state") or {}, WORK))
                 return self._send(200, {"deleted": projects.delete(b["name"], WORK)})
+            if u.path == "/api/translate/start":
+                from . import translate as TR
+                return self._send(200, TR.start())
+            if u.path == "/api/translate/try":
+                from . import translate as TR
+                b = json.loads(raw or b"{}")
+                return self._send(200, {"lines": TR.translate([str(x) for x in (b.get("lines") or [])])})
             if u.path == "/api/plugins/run":
                 from . import plugins as PL
                 b = json.loads(raw or b"{}")

@@ -11,6 +11,9 @@ The plan asks for optional translation and says to confirm a free tool first. Co
 - The download runs in the background while the editor stays usable.
 - After that it works offline.
 
+## Built in v0.60.0
+The panel, the size readout, the yes-first flow and the background download are in. Check: `scripts/check_translation.py`.
+
 ## Shape of the work
 1. `o1montage/translate.py`: `available()` (is the package and the model there), `size_bytes(from, to)` (what the
    download costs), `install(from, to, progress=...)` (background download), `translate(texts, from, to)`.
