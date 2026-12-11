@@ -18,3 +18,7 @@ o1montage/songreel.py
 INSTALL_FOR_QA.md
 
 tests/acceptance_defects.py
+
+# packaging output
+dist/
+*.spec

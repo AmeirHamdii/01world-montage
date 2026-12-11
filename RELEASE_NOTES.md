@@ -1,3 +1,17 @@
+# v0.62.0
+
+## English
+- Packaging: `packaging/entry.py` and a PyInstaller recipe build the editor into one folder that opens with no terminal and no Python on the machine. ffmpeg is inside the build through the `imageio-ffmpeg` dependency, so nothing is assumed about what is installed: the app carries its own.
+- `packaging/smoke.py` starts the packaged app, uploads a clip, puts it on the timeline, renders it, and checks the file that came out is real and the right size. It ran here against the Linux build and passed: answers in 256 ms, uploads, renders 1080x1920.
+- `packaging/windows-ci.yml` is the Windows workflow: full test suite on `windows-latest`, builds the `.exe`, runs the same smoke test against it, prints the bundle size and uploads the build as an artifact. It sits in `packaging/` because the push token here has no `workflow` scope and GitHub refuses workflow files without it; it has to be copied to `.github/workflows/windows.yml` to run.
+- Size measured on the Linux build: 714 MB unpacked, of which OpenCV is 305 MB and the bundled ffmpeg is 165 MB. Windows builds of both are smaller, so the Windows folder is expected around 300 to 400 MB; the workflow prints the exact number when it runs. Not compressed, not measured on Windows yet.
+
+## العربية
+- **التغليف:** `packaging/entry.py` ووصفة PyInstaller بيبنوا المحرر في مجلد بيفتح من غير تيرمنال ومن غير Python على الجهاز. وffmpeg جوه البيلد عن طريق مكتبة `imageio-ffmpeg`، فمفيش افتراض إنه متسطّب: التطبيق شايله معاه.
+- `packaging/smoke.py` بيشغّل التطبيق المغلّف، يرفع مقطع، يحطه على التايم لاين، يرندره، ويتأكد إن الملف طلع حقيقي وبالمقاس الصح. اشتغل هنا على بيلد لينكس وعدّى: بيرد في ٢٥٦ مللي، بيرفع، بيرندر 1080x1920.
+- `packaging/windows-ci.yml` هو الـworkflow بتاع ويندوز: كل التستات على `windows-latest`، وبناء `.exe`، ونفس فحص الدخان عليه، وطبع حجم البيلد، ورفع البيلد كـartifact. مكانه في `packaging/` لأن توكن الدفع هنا مفيهوش صلاحية `workflow` وGitHub بيرفض ملفات الـworkflow من غيره؛ لازم يتنقل لـ`.github/workflows/windows.yml` عشان يشتغل.
+- **الحجم المقاس على بيلد لينكس:** ٧١٤ ميجا مفكوك، منهم OpenCV ٣٠٥ ميجا وffmpeg ١٦٥ ميجا. بيلدات ويندوز للاتنين أصغر، فالمتوقع لمجلد ويندوز حوالي ٣٠٠–٤٠٠ ميجا؛ والـworkflow بيطبع الرقم بالظبط لما يشتغل. مش مضغوط، ولسه ما اتقاسش على ويندوز.
+
 # v0.61.0
 
 ## English
