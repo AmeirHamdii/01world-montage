@@ -301,6 +301,13 @@ class H(BaseHTTPRequestHandler):
                 if u.path.endswith("save"):
                     return self._send(200, projects.save(b["name"], b.get("state") or {}, WORK))
                 return self._send(200, {"deleted": projects.delete(b["name"], WORK)})
+            if u.path == "/api/variants/make":
+                from . import ad_variants as AV
+                b = json.loads(raw or b"{}")
+                doc = studio().sess.doc
+                rows = AV.save_all(doc, AV.plan(doc, int(b.get("n") or 10)), WORK)
+                chart = AV.chart(rows, WORK / "variants" / "chart.png")
+                return self._send(200, {"rows": rows, "chart": str(chart)})
             if u.path == "/api/brand/save-look":
                 from . import brand_kit as BK
                 b = json.loads(raw or b"{}")

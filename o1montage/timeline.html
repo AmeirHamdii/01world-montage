@@ -310,6 +310,12 @@ video{width:100%;border-radius:8px;margin-top:8px;background:#000}
         <div id="lookList" style="font-size:11px;margin-top:6px"></div>
       </div>
       <div class="card" style="margin-top:8px">
+        <div style="font-size:11px;color:var(--mut);margin-bottom:4px">معمل نسخ الإعلان</div>
+        <div class="row"><button class="btn" id="varMake" onclick="variantsMake()">اعمل ١٠ نسخ</button></div>
+        <div id="varList" style="font-size:11px;margin-top:6px"></div>
+        <img id="varChart" style="display:none;width:100%;margin-top:6px;border-radius:4px">
+      </div>
+      <div class="card" style="margin-top:8px">
         <div style="font-size:11px;color:var(--mut);margin-bottom:4px">طابور التصدير</div>
         <div class="row"><input id="qName" placeholder="اسم التصدير" style="flex:1"><button class="btn" id="qAdd" onclick="queueAdd()">أضف للطابور</button></div>
         <div class="row" style="margin-top:4px"><select id="qPreset" style="flex:1"><option value="native">زي المشروع</option><option value="k4">K4</option></select></div>
@@ -716,6 +722,20 @@ function drawSafe(){
     ${box({t:0,b:0,l:0,r:0},'frame','#5A7D84')}
     ${box({t:s.t,b:s.b,l:s.l,r:s.r},'safe','#8FD6C4')}
     ${box({t:0.14,b:0.26,l:0.08,r:0.18},'caption/UI','#FF8A70')}</div>`;
+}
+
+// ---- ad variants: ten cuts of the same timeline, each named, with a comparison chart ----
+async function variantsMake(){
+  const b=$('varMake');b.disabled=true;
+  try{
+    const r=await (await fetch('/api/variants/make',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({n:10})})).json();
+    const rows=r.rows||[];
+    $('varList').innerHTML=rows.length?rows.map(v=>`<div style="display:flex;gap:6px;padding:2px 0;border-top:1px solid #12414b">
+      <span style="flex:1">${(v.name||'').replace(/[<>&]/g,'')}</span><span style="color:var(--mut);font:10px Sans;direction:ltr">${v.duration}s</span></div>`).join(''):'<div style="color:var(--mut)">مفيش نسخ</div>';
+    if(r.chart){const im=$('varChart');im.src='/file?path='+encodeURIComponent(r.chart);im.style.display='block'}
+    toast(tr('done'));
+  }catch(e){}
+  b.disabled=false;
 }
 
 // ---- brand kit: the colours of the brand, and looks saved from one clip to reuse on others ----

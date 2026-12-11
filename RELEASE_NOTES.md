@@ -1,3 +1,21 @@
+# v0.56.0
+
+## English
+- Ad-variants lab (M6, last piece): one button turns the open timeline into ten named ad cuts. Each one keeps a different amount of the head (5, 8, 12 or 15 seconds), pushes the picture in by 0%, 10% or 18%, and warms or cools the grade.
+- Every variant is written out as its own project file so it can be opened, checked and rendered alone, and a comparison chart lists the ten side by side with name, length, push-in and colour.
+- The original timeline is never touched, and nothing is rendered until the user asks.
+- `tests/test_ad_variants.py` 5 of 5. `scripts/check_ad_variants.py` 6 of 6 with real clicks and a real render: ten rows in the panel, ten project files on disk, four different lengths, the chart loads at 900px, and the shortest variant renders 5.0 seconds at 540x960.
+- M6 is complete on the plan's terms: export queue, K4 export, brand kit and templates, ad variants, safe areas. Exit criterion of ten ad cuts from one video with names and a comparison chart is met; the K4 export was proven separately at 2160x3840.
+- Not verified yet: the ten variants rendered all the way through and watched by eye; only the shortest was rendered here. Also not done: caption text driven by the brand kit.
+
+## العربية
+- **معمل نسخ الإعلان (M6، آخر جزء):** زرار واحد بيحوّل التايم لاين المفتوح لعشر نسخ إعلان باسم كل واحدة. كل نسخة بتاخد جزء مختلف من أول الفيديو (٥ أو ٨ أو ١٢ أو ١٥ ثانية)، وتكبّر الصورة ٠٪ أو ١٠٪ أو ١٨٪، وتدفّي أو تبرّد اللون.
+- كل نسخة بتتكتب كملف مشروع لوحدها، فتقدر تفتحها وتتأكد منها وتصدّرها لوحدها، ومخطط مقارنة بيحط العشر جنب بعض بالاسم والمدة والتكبير واللون.
+- التايم لاين الأصلي مش بيتغيّر، ومفيش رندر بيحصل غير لما تطلب.
+- `tests/test_ad_variants.py` ٥ من ٥. `scripts/check_ad_variants.py` ٦ من ٦ بضغطات حقيقية ورندر حقيقي: عشر صفوف في البانل، وعشر ملفات مشاريع على الديسك، وأربع مدد مختلفة، والمخطط بيحمّل بعرض ٩٠٠، وأقصر نسخة بتترندر ٥.٠ ثانية بمقاس 540x960.
+- M6 خلص بشروط الخطة: طابور تصدير، تصدير K4، هوية وقوالب، نسخ إعلان، مناطق آمنة. ومعيار الخروج (١٠ نسخ من فيديو واحد بأسماء ومخطط مقارنة) اتحقق، وتصدير K4 اتأكد لوحده على 2160x3840.
+- لسه ما اتأكدش: العشر نسخ مرندرين كاملين ومتشافين بالعين — اللي اترندر هنا أقصر نسخة بس. وكمان ناقص: نصوص الكابشن مربوطة بالهوية.
+
 # v0.55.0
 
 ## English
