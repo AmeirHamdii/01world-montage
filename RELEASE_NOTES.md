@@ -1,3 +1,17 @@
+# v0.59.0
+
+## English
+- Fixed the push-in (zoompan) softening. The animated path used to draw the frame at half the export size and enlarge it, so every clip with a scale keyframe (the motion presets and the ad variants) came out softer than a plain clip. It now draws at the export size and zooms from there.
+- Measured with `scripts/check_zoom_quality.py` on a detailed test frame: at project size (540x960) the fixed path keeps 89.6 of detail against 26.4 for the old path, +239%, and 0.59 of the ideal (the plain frame cropped and enlarged with a good resampler). The push-in still lands on exactly 18%.
+- At a 4K export from a 1080 source both paths enlarge, so they measure within noise of each other (31.2 vs 35.1 against an ideal of 24.5); no regression, and the earlier note that 4K was the worst case was wrong: the loss was worst when the export matched the project size.
+- The picture beside the numbers shows the old path, the fixed path and the ideal side by side on the busiest part of the frame.
+
+## العربية
+- **اتصلح تنعيم التكبير (zoompan).** المسار المتحرك كان بيرسم الفريم بنص مقاس التصدير وبعدين يكبّره، فكل كليب فيه كي فريم للتكبير (بريسِتات الحركة ونسخ الإعلان) كان بيطلع أنعم من الكليب العادي. دلوقتي بيرسم بمقاس التصدير ويكبّر من هناك.
+- **القياس** بـ`scripts/check_zoom_quality.py` على فريم فيه تفاصيل: على مقاس المشروع (540x960) المسار المتصلح حافظ على ٨٩.٦ من التفاصيل مقابل ٢٦.٤ للقديم (+٢٣٩٪)، و٠.٥٩ من المثالي (الفريم العادي مقصوص ومكبّر بمُعيد تشكيل كويس). والتكبير لسه بينزل ١٨٪ بالظبط.
+- على تصدير 4K من مادة 1080 الاتنين بيكبّروا، فالفرق بينهم في حدود الضوضاء (31.2 مقابل 35.1 والمثالي 24.5) — مفيش تراجع، وكلامي القديم إن 4K هو أسوأ حالة كان غلط: الخسارة كانت أكبر لما التصدير بمقاس المشروع.
+- الصورة المرفقة بتحط القديم والمتصلح والمثالي جنب بعض على أكتر جزء فيه تفاصيل في الفريم.
+
 # v0.58.1
 
 ## English

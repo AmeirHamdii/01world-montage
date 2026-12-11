@@ -191,12 +191,13 @@ def build(doc: dict, out, crf=20) -> list:
             elif m["kind"] == "video":
                 kf = c.get("kf") or {}
                 if kf.get("scale") or kf.get("x") or kf.get("y"):
-                    # animated: the frame is drawn at half size on the canvas, then zoompan scales and moves it
+                    # animated: the frame is drawn at the export size and zoompan scales it from there, so a push-in
+                    # never starts from a half-size picture (that made every zoomed clip softer than a plain one)
                     z = _kf_expr(kf.get("scale"), 1.0, f"on/{float(fps):.6f}")
                     vf.append(f"[{i}:v]trim=start={c['in']:.6f}:end={c['out'] + tail.get(c['id'], 0.0) * float(c['speed']):.6f},setpts=(PTS-STARTPTS)/{c['speed']:.6f},"
-                              f"scale={max(2, w // 2)}:{max(2, h // 2)}:force_original_aspect_ratio=decrease,"
+                              f"scale={w}:{h}:force_original_aspect_ratio=decrease,"
                               f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color=black@0,setsar=1,fps={fps},format=yuva420p,"
-                              f"zoompan=z='2*({z})':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={w}x{h}:fps={fps},"
+                              f"zoompan=z='{z}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={w}x{h}:fps={fps},"
                               f"setpts=PTS-STARTPTS+{c['start']:.6f}/TB,format=yuva420p[v{i}]")
                 else:
                     vf.append(f"[{i}:v]trim=start={c['in']:.6f}:end={c['out'] + tail.get(c['id'], 0.0) * float(c['speed']):.6f},setpts=(PTS-STARTPTS)/{c['speed']:.6f}+{c['start']:.6f}/TB,"
