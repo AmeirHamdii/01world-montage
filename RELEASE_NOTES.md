@@ -1,3 +1,13 @@
+# v0.59.1
+
+## English
+- Fixed a flaky check: `scripts/check_transfer.py` sampled a frame at the very end of a one-second clip, so it sometimes read a stale picture from an earlier run and reported a false failure. It now samples at 0.4s, deletes the old frame first, and fails loudly if no frame came out. Three runs in a row pass.
+- `docs/TRANSLATION.md` records the rules for the optional translation: nothing large in the repo, models download on the first request only, the size is shown and agreed before the download, the download runs in the background, and it works offline afterwards.
+
+## العربية
+- **اتصلح فحص متذبذب:** `scripts/check_transfer.py` كان بياخد فريم في آخر كليب مدته ثانية، فساعات كان بيقرا صورة قديمة من تشغيل سابق ويقول فشل مش حقيقي. دلوقتي بياخد الفريم عند ٠.٤ ثانية، وبيمسح الصورة القديمة الأول، وبيفشل بوضوح لو مفيش فريم طلع. تلات تشغيلات ورا بعض عدّوا.
+- `docs/TRANSLATION.md` فيه قواعد الترجمة الاختيارية: مفيش حاجة كبيرة في الريبو، والموديلات بتتحمّل أول مرة بس، والحجم بيظهر ويتوافق عليه قبل التحميل، والتحميل في الخلفية، وبيشتغل أوفلاين بعدها.
+
 # v0.59.0
 
 ## English

@@ -1,0 +1,21 @@
+# Optional translation (M7)
+
+The plan asks for optional translation and says to confirm a free tool first. Confirmed: `argostranslate` is free
+(Apache-2.0, on PyPI) and runs offline once its language models are on the machine.
+
+## Rules set by Amir through main, 11 Dec 2026
+- Nothing large goes in the repo. The language models are **not** shipped and not committed: no hundreds of megabytes
+  for anyone who just wants to try the editor.
+- The models download on the **first request only**, and never on install or on startup.
+- Before the download starts, the user is told the size and asked to go ahead.
+- The download runs in the background while the editor stays usable.
+- After that it works offline.
+
+## Shape of the work
+1. `o1montage/translate.py`: `available()` (is the package and the model there), `size_bytes(from, to)` (what the
+   download costs), `install(from, to, progress=...)` (background download), `translate(texts, from, to)`.
+2. The panel shows the cost and asks first: no download without a yes.
+3. Translation applies to the reviewed transcript words, so the Arabic captions stay the source of truth and the
+   translation is a second set of words, never a replacement.
+4. A check script that proves: no model file in the repo, the size is reported before the download, the editor keeps
+   answering during the download, and the result is offline afterwards.

@@ -108,8 +108,11 @@ def main():
                   (out.name + f" {out.stat().st_size} B") if out else "no output")
 
             p = work / "converted.png"
-            subprocess.run([ffmpeg(), "-y", "-hide_banner", "-loglevel", "error", "-ss", "1", "-i", str(out),
+            if p.exists():
+                p.unlink()                       # never read a frame left over from an earlier run
+            subprocess.run([ffmpeg(), "-y", "-hide_banner", "-loglevel", "error", "-ss", "0.4", "-i", str(out),
                             "-frames:v", "1", str(p)], check=True)
+            check("a frame came out of the render", p.exists() and p.stat().st_size > 500)
             im = Image.open(p).convert("RGB")
             top = im.getpixel((im.width // 2, int(im.height * 0.25)))[0]
             bottom = im.getpixel((im.width // 2, int(im.height * 0.75)))[0]
