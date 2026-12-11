@@ -1,3 +1,15 @@
+# v0.63.1
+
+## English
+- The first-run welcome is a modal over the editor now, not a block inside the side panel. It dims the editor, sits in the middle, and closes on the button, on Escape, or on a click outside it. It still appears once and never again.
+- The check now proves the placement as well: `scripts/check_m8_first_run.py` 12 of 12, including that the welcome is fixed over the editor, that nothing named welcome is left inside the inspector, and that it does not come back on the next visit.
+- What was wrong: the welcome had been put in the inspector's card list, so it took panel space, cut between the project settings and the translation section, and stayed in the middle of the panel while a project was open.
+
+## العربية
+- **الترحيب بقى modal فوق المحرر**، مش بلوك جوه اللوحة الجانبية. بيعتّم المحرر، وبيقف في النص، وبيتقفل بالزرار أو بـEscape أو بضغطة برّه. ولسه بيظهر مرة واحدة وبس.
+- الفحص بقى يثبت المكان كمان: `scripts/check_m8_first_run.py` ١٢ من ١٢، وفيهم إن الترحيب fixed فوق المحرر، ومفيش أي عنصر باسم welcome سايب في اللوحة، وإنه مبيرجعش في الزيارة اللي بعدها.
+- **اللي كان غلط:** الترحيب كان متحط كارت في قايمة اللوحة، فكان بياخد مساحة، وبيقطع بين إعدادات المشروع وقسم الترجمة، ويفضل معلّق في النص والمشروع مفتوح.
+
 # v0.63.0
 
 ## English

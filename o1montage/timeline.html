@@ -313,15 +313,6 @@ video{width:100%;border-radius:8px;margin-top:8px;background:#000}
         <div style="font-size:11px;color:#FF8A70;line-height:1.6" id="doubleText"></div>
         <div class="row" style="margin-top:6px"><button class="btn" id="doubleLink" onclick="doubleFix()">شيل النسخة الصوتية</button></div>
       </div>
-      <div id="welcome" style="display:none" class="card">
-        <div style="font-size:13px;font-weight:600;margin-bottom:6px">أهلاً بيك في 01 World Montage</div>
-        <div style="font-size:11px;line-height:1.7">
-          ١) ارفع ميديا من اليمين، أو اسحب الملفات على المسار.<br>
-          ٢) رتّب المقاطع على التايم لاين، واقصّ وقصّر زي ما تحب.<br>
-          ٣) اضغط «رندر» في الأعلى، وهتلاقي الملف في مساحة العمل.
-        </div>
-        <div class="row" style="margin-top:8px"><button class="btn pri" id="welcomeGo" onclick="welcomeDone()">يلا نبدأ</button></div>
-      </div>
       <div class="card" style="margin-top:8px">
         <div style="font-size:11px;color:var(--mut);margin-bottom:4px">الترجمة</div>
         <div id="trStatus" style="font-size:11px"></div>
@@ -776,13 +767,15 @@ async function doubleFix(){
 async function welcomeCheck(){
   try{
     const r=await (await fetch('/api/onboarding')).json();
-    if(r.first_run){$('welcome').style.display='block';$('welcome').scrollIntoView({block:'center'})}
+    if(r.first_run){$('welcome').style.display='flex'}
   }catch(e){}
 }
 async function welcomeDone(){
   try{await (await fetch('/api/onboarding/done',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).json()}catch(e){}
   $('welcome').style.display='none';
 }
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('welcome').style.display==='flex')welcomeDone()});
+document.addEventListener('click',e=>{if(e.target&&e.target.id==='welcome')welcomeDone()});
 setTimeout(welcomeCheck,800);
 
 // ---- optional translation: the size is shown first, the download only starts after a yes ----
@@ -1192,4 +1185,16 @@ async function demo(){
   }catch(e){}
 }
 boot();
-</script></body></html>
+</script>
+<div id="welcome" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(7,28,34,.72);align-items:center;justify-content:center">
+  <div style="background:#0E3A43;border:1px solid #12414b;border-radius:10px;max-width:420px;padding:20px 22px;box-shadow:0 18px 50px rgba(0,0,0,.45)">
+    <div style="font-size:16px;font-weight:700;color:#F7F2E7;margin-bottom:10px">أهلاً بيك في 01 World Montage</div>
+    <div style="font-size:12px;line-height:1.9;color:#CFE3E7">
+      ١) ارفع ميديا من اليمين، أو اسحب الملفات على المسار.<br>
+      ٢) رتّب المقاطع على التايم لاين، واقصّ وقصّر زي ما تحب.<br>
+      ٣) اضغط «رندر» في الأعلى، وهتلاقي الملف في مساحة العمل.
+    </div>
+    <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn pri" id="welcomeGo" onclick="welcomeDone()">يلا نبدأ</button></div>
+  </div>
+</div>
+</body></html>
