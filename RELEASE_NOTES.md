@@ -1,3 +1,17 @@
+# v0.62.2
+
+## English
+- The bundle is now 521 MB instead of 652 MB, and the whole smoke test still passes on it (answers in 257 ms, uploads, renders 1080x1920, the editor page draws with the render button).
+- Where the 131 MB came from: this machine had the GUI OpenCV (`opencv-contrib-python`) next to the headless one the project declares. The GUI build links Qt and X11 straight into the binary, so those libraries cannot be pruned, and removing them breaks the app (it fails on `libQt5Widgets`). Building against `opencv-python-headless` removes them completely.
+- `packaging/build.py` now checks this before building and stops with the exact commands to fix it, instead of quietly shipping a bundle 130 MB heavier.
+- Windows readiness: the workflow file passes `actionlint` with no findings, the build script uses no fixed Linux paths (it takes the separator and the executable name from the platform), and the smoke test only uses Chrome when asked with `--ui`, so the Windows run does not depend on a browser at a fixed path.
+
+## العربية
+- **البيلد بقى ٥٢١ ميجا بدل ٦٥٢**، وفحص الدخان كامل لسه بيعدّي عليه (رد ٢٥٧ مللي، رفع، رندر 1080x1920، وصفحة المحرر بترسم وزرار الرندر موجود).
+- **منين جه الـ١٣١ ميجا:** الجهاز ده كان فيه OpenCV بواجهة (`opencv-contrib-python`) جنب النسخة الـheadless اللي المشروع بيعتمد عليها. نسخة الواجهة بتربط Qt وX11 جوه الملف التنفيذي، فمفيش طريقة تنضّفهم، ولو شلتهم التطبيق بيقع على `libQt5Widgets`. البناء على `opencv-python-headless` بيشيلهم خالص.
+- `packaging/build.py` بقى بيتأكد من ده قبل البناء وبيقف بأوامر الإصلاح بالظبط، بدل ما يطلّع بيلد أثقل بـ١٣٠ ميجا من غير ما حد يعرف.
+- **جاهزية ويندوز:** ملف الـworkflow عدّى `actionlint` من غير أي ملاحظة، وسكربت البناء مفيهوش مسارات لينكس ثابتة (بياخد الفاصل واسم الملف التنفيذي من النظام)، وفحص الدخان بيستخدم Chrome بس لما يتطلب بـ`--ui`، فتشتغل على ويندوز من غير اعتماد على متصفح في مسار معين.
+
 # v0.62.1
 
 ## English

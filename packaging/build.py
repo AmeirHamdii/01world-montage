@@ -19,6 +19,19 @@ EXCLUDE = ["ctranslate2", "sentencepiece", "av", "playwright", "torch", "mediapi
            "onnxruntime", "tokenizers", "hf_xet", "aiohttp", "huggingface_hub", "tkinter", "IPython"]
 
 
+def check_opencv() -> str:
+    """The GUI OpenCV pulls Qt and X11 and cannot be pruned: it is linked into the binary. Only the headless one is
+    a declared dependency, so a stray GUI install is caught here instead of silently adding ~130 MB to the bundle."""
+    import importlib.metadata as md
+    have = {d.metadata["Name"].lower() for d in md.distributions() if d.metadata["Name"]}
+    if "opencv-contrib-python" in have or "opencv-python" in have:
+        raise SystemExit(
+            "opencv-python / opencv-contrib-python is installed and pulls Qt and X11 into the build (about 130 MB).\n"
+            "Uninstall it and keep only opencv-python-headless:\n"
+            "  pip uninstall -y opencv-contrib-python opencv-python && pip install opencv-python-headless")
+    return "opencv-python-headless"
+
+
 def build() -> Path:
     cmd = [sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--name", "01world-montage",
            "--onedir", "--console", "--collect-all", "imageio_ffmpeg", "--collect-submodules", "o1montage",
@@ -64,6 +77,7 @@ def size_mb(folder: Path) -> float:
 
 
 def main() -> int:
+    check_opencv()
     folder = build()
     before = size_mb(folder)
     removed = prune(folder)
