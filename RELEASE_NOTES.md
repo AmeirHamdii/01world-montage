@@ -1,3 +1,17 @@
+# v0.62.1
+
+## English
+- One build command on any platform: `python packaging/build.py`. It runs PyInstaller with the right flags, leaves out packages the editor never imports (onnxruntime, tokenizers, hf_xet, aiohttp, huggingface_hub, tkinter, plus the engine and dev packages), then prunes what PyInstaller copies but nothing uses (cv2's Qt plugins and data, test folders, caches, metadata).
+- The packaged build is now 652 MB on this machine, down from 714 MB, and it still passes the whole smoke test: it answers in 255 ms, uploads a clip, renders 1080x1920, and the editor page draws the timeline with the render button on it.
+- The smoke test can now also check the editor page itself (`--ui`), not only the API, so a packaged build that opens but cannot draw would fail.
+- The Windows workflow now calls the same build script, so the two platforms build the same way.
+
+## العربية
+- **أمر بناء واحد على أي نظام:** `python packaging/build.py`. بيشغّل PyInstaller بالإعدادات الصح، ويسيب برّه باكدجات المحرر مش بيستوردها (onnxruntime وtokenizers وhf_xet وaiohttp وhuggingface_hub وtkinter، وكمان المحرّك وباكدجات التطوير)، وبعدها ينضّف اللي PyInstaller بينسخه ومحدش بيستخدمه (بلجنز وبيانات cv2 Qt، ومجلدات التستات، والكاش، والميتاداتا).
+- **البيلد بقى ٦٥٢ ميجا** على الجهاز ده بدل ٧١٤، ولسه بيعدّي فحص الدخان كامل: بيرد في ٢٥٥ مللي، بيرفع مقطع، بيرندر 1080x1920، وصفحة المحرر بترسم التايم لاين وزرار الرندر موجود.
+- فحص الدخان بقى يقدر يفحص صفحة المحرر نفسها (`--ui`) مش الـAPI بس، فأي بيلد بيفتح ومش بيرسم هيفشل.
+- الـworkflow بتاع ويندوز بقى بينادي نفس سكربت البناء، فالنظامين بيتبنوا بنفس الطريقة.
+
 # v0.62.0
 
 ## English

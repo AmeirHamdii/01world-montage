@@ -31,15 +31,7 @@ jobs:
         run: python -m pytest -q
 
       - name: Package
-        shell: cmd
-        run: |
-          python -m PyInstaller --noconfirm --clean --name 01world-montage --onedir --console ^
-            --collect-all imageio_ffmpeg --collect-submodules o1montage --hidden-import o1montage.webui ^
-            --exclude-module ctranslate2 --exclude-module sentencepiece --exclude-module av ^
-            --exclude-module playwright --exclude-module torch --exclude-module mediapipe ^
-            --exclude-module matplotlib ^
-            --add-data "o1montage/timeline.html;o1montage" --add-data "fonts;fonts" --add-data "brand.yaml;." ^
-            packaging/entry.py
+        run: python packaging/build.py
 
       - name: Smoke test the packaged app
         run: python packaging/smoke.py --exe dist/01world-montage/01world-montage.exe

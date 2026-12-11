@@ -36,6 +36,8 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--exe", required=True)
     ap.add_argument("--work", default="")
+    ap.add_argument("--ui", action="store_true", help="also open the editor page in Chrome and check it draws")
+    ap.add_argument("--shots", default="")
     args = ap.parse_args()
     exe = Path(args.exe)
     if not exe.is_file():
@@ -99,6 +101,26 @@ def main() -> int:
             print(("PASS" if size_ok else "FAIL") + f" the file is the right size  ({info['w']}x{info['h']})")
             if not size_ok:
                 fails.append("size")
+
+        if args.ui:
+            from playwright.sync_api import sync_playwright
+            shots = Path(args.shots or work)
+            shots.mkdir(parents=True, exist_ok=True)
+            with sync_playwright() as pw:
+                br = pw.chromium.launch(channel="chrome", args=["--no-sandbox"])
+                page = br.new_page(viewport={"width": 1440, "height": 1000})
+                page.goto(base + "/timeline")
+                page.wait_for_timeout(1500)
+                clips = page.eval_on_selector_all(".clip", "els => els.length")
+                print(("PASS" if clips >= 1 else "FAIL") + f" the editor page draws the timeline  ({clips} clips)")
+                if clips < 1:
+                    fails.append("ui-timeline")
+                has_render = page.eval_on_selector_all("#bRender", "els => els.length")
+                print(("PASS" if has_render == 1 else "FAIL") + " the render button is on the page")
+                if has_render != 1:
+                    fails.append("ui-render-button")
+                page.screenshot(path=str(shots / "packaged_editor.png"))
+                br.close()
     finally:
         proc.terminate()
         try:
