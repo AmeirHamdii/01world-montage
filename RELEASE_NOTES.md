@@ -1,3 +1,15 @@
+# v0.56.1
+
+## English
+- The ten ad variants are now rendered in full and measured from the files themselves: `scripts/check_ad_variants_full.py`. It renders all ten, reads each file back and checks the length, the size, the push-in, the colour direction and black frames, then writes a table and one picture of all ten frames.
+- Measured: every file is 540x960, every length is the promised one (largest gap 0.00s), no black stretch anywhere, no dark frame (mean brightness 125 to 127), the push-in matches exactly 18% in all three length groups, and colour runs warm (-5.3) above balanced (-8.9) above cold (-11.3) on the same source frame.
+- Known and not fixed: the push-in variants render through the existing zoompan path, which draws the frame at half size and enlarges it, so they are slightly softer than the plain ones. Same behaviour as the motion presets.
+
+## العربية
+- النسخ العشر بقت بتترندر كاملة وبتتقاس من الملفات نفسها: `scripts/check_ad_variants_full.py`. بيرندر العشر، ويقرا كل ملف، ويتأكد من المدة والمقاس والتكبير واتجاه اللون والفريمات السودة، وبعدين بيكتب جدول وصورة واحدة فيها عشر فريمات.
+- المقاسات: كل ملف 540x960، وكل مدة زي المطلوب (أكبر فرق 0.00 ثانية)، ومفيش أي مقطع أسود، ومفيش فريم غامق (السطوع ١٢٥ لـ١٢٧)، والتكبير طلع ١٨٪ بالظبط في التلات مجموعات، واللون دافئ (−5.3) أعلى من متوازن (−8.9) أعلى من بارد (−11.3) على نفس الفريم.
+- معروف ومش متصلح: نسخ التكبير بتترندر من مسار zoompan الموجود، اللي بيرسم الفريم بنص المقاس وبعدين يكبّره، فبتطلع أنعم شوية من العادية. نفس سلوك بريسِتات الحركة.
+
 # v0.56.0
 
 ## English
