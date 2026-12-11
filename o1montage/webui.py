@@ -136,6 +136,9 @@ class H(BaseHTTPRequestHandler):
             if not p.is_file():
                 return self._send(404, {"error": "timeline page missing"})
             return self._send(200, p.read_text(encoding="utf-8").encode("utf-8"), "text/html; charset=utf-8")
+        if u.path == "/api/plugins":
+            from . import plugins as PL
+            return self._send(200, {"plugins": PL.list_plugins(WORK)})
         if u.path == "/api/brand":
             from . import brand_kit as BK
             return self._send(200, {"kits": BK.kits(WORK)})
@@ -301,6 +304,15 @@ class H(BaseHTTPRequestHandler):
                 if u.path.endswith("save"):
                     return self._send(200, projects.save(b["name"], b.get("state") or {}, WORK))
                 return self._send(200, {"deleted": projects.delete(b["name"], WORK)})
+            if u.path == "/api/plugins/run":
+                from . import plugins as PL
+                b = json.loads(raw or b"{}")
+                st = studio()
+                with st.lock:
+                    made = PL.run(WORK, b.get("id") or "", st.sess.doc)
+                    st.sess.do(st._replace, made, label="plugin")
+                    st._maybe_autosave()
+                return self._send(200, st.state())
             if u.path == "/api/agent/build":
                 from . import agent_build as AB
                 b = json.loads(raw or b"{}")

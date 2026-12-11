@@ -1,3 +1,17 @@
+# v0.58.0
+
+## English
+- Plugins (M7): a panel lists every plugin file in the project's `plugins` folder with the name and description the file itself gives. Pressing run applies it to the open timeline as one undoable step.
+- A plugin is a small `.py` file with `NAME`, `DESCRIPTION` and `def apply(doc)`. It works on a copy, so a plugin that fails, or that produces a timeline that does not pass the checks, leaves the project exactly as it was. A broken file is listed with its error instead of disappearing.
+- `tests/test_plugins.py` 5 of 5. `scripts/check_plugins.py` 5 of 5 with real clicks: the file on disk is listed with its own Arabic name, the run puts markers at 5, 10 and 15 seconds, and the run is undoable.
+- Not done yet in M7: the optional translation, and asking the agent for a specific set of files.
+
+## العربية
+- **الإضافات (M7):** بانل بيعرض كل ملف إضافة في مجلد `plugins` بالاسم والوصف اللي الملف نفسه بيقولهم. و«شغّل» بيطبّقها على التايم لاين كخطوة تراجع واحدة.
+- الإضافة ملف `.py` صغير فيه `NAME` و`DESCRIPTION` ودالة `apply(doc)`. بتشتغل على نسخة، فلو الإضافة وقعت أو طلّعت تايم لاين مش سليم، المشروع بيفضل زي ما هو. والملف المكسور بيظهر بخطئه بدل ما يختفي.
+- `tests/test_plugins.py` ٥ من ٥. `scripts/check_plugins.py` ٥ من ٥ بضغطات حقيقية: الملف اللي على الديسك ظهر باسمه العربي، والتشغيل حط علامات على ٥ و١٠ و١٥ ثانية، والتشغيل خطوة تراجع.
+- لسه في M7: الترجمة الاختيارية، وطلب الوكيل بملفات معيّنة.
+
 # v0.57.0
 
 ## English

@@ -310,6 +310,10 @@ video{width:100%;border-radius:8px;margin-top:8px;background:#000}
         <div id="lookList" style="font-size:11px;margin-top:6px"></div>
       </div>
       <div class="card" style="margin-top:8px">
+        <div style="font-size:11px;color:var(--mut);margin-bottom:4px">الإضافات</div>
+        <div id="plugList" style="font-size:11px"></div>
+      </div>
+      <div class="card" style="margin-top:8px">
         <div style="font-size:11px;color:var(--mut);margin-bottom:4px">اسأل الوكيل</div>
         <textarea id="askText" rows="2" placeholder="مثال: اعمل ريل ٣٠ ثانية من الميديا اللي في المشروع" style="width:100%;font-size:11px"></textarea>
         <div class="row" style="margin-top:4px"><button class="btn pri" id="askGo" onclick="askAgent()">ابنِ المونتاج</button></div>
@@ -729,6 +733,21 @@ function drawSafe(){
     ${box({t:s.t,b:s.b,l:s.l,r:s.r},'safe','#8FD6C4')}
     ${box({t:0.14,b:0.26,l:0.08,r:0.18},'caption/UI','#FF8A70')}</div>`;
 }
+
+// ---- plugins: small local files in the plugins folder that change the timeline ----
+async function pluginsRefresh(){
+  try{
+    const r=await (await fetch('/api/plugins')).json();const ps=r.plugins||[];
+    $('plugList').innerHTML=ps.length?ps.map(p=>`<div style="display:flex;gap:6px;align-items:center;padding:2px 0;border-top:1px solid #12414b">
+      <span style="flex:1">${(p.name||p.id).replace(/[<>&]/g,'')}<div style="color:var(--mut);font-size:10px">${(p.description||p.error||'').replace(/[<>&]/g,'')}</div></span>
+      <button class="btn" style="padding:1px 6px" ${p.error?'disabled':''} onclick="pluginRun('${p.id}')">شغّل</button></div>`).join(''):'<div style="color:var(--mut)">مفيش إضافات — حط ملف .py في مجلد plugins</div>';
+  }catch(e){}
+}
+async function pluginRun(id){
+  try{const s=await (await fetch('/api/plugins/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})})).json();
+    if(s&&s.doc)setState(s);pluginsRefresh();toast(tr('done'))}catch(e){}
+}
+setTimeout(pluginsRefresh,700);
 
 // ---- ask the agent: a request in words becomes an editable timeline, not a video ----
 async function askAgent(){
