@@ -309,6 +309,10 @@ video{width:100%;border-radius:8px;margin-top:8px;background:#000}
         <div class="row" style="margin-top:6px"><input id="lookName" placeholder="اسم القالب" style="flex:1"><button class="btn" id="lookSave" onclick="lookSave()">احفظ شكل الكليب</button></div>
         <div id="lookList" style="font-size:11px;margin-top:6px"></div>
       </div>
+      <div id="doubleWarn" style="display:none" class="card" >
+        <div style="font-size:11px;color:#FF8A70;line-height:1.6" id="doubleText"></div>
+        <div class="row" style="margin-top:6px"><button class="btn" id="doubleLink" onclick="doubleFix()">شيل النسخة الصوتية</button></div>
+      </div>
       <div id="welcome" style="display:none" class="card">
         <div style="font-size:13px;font-weight:600;margin-bottom:6px">أهلاً بيك في 01 World Montage</div>
         <div style="font-size:11px;line-height:1.7">
@@ -380,7 +384,7 @@ async function api(path,body){
   if(!r.ok||j.error){const m=j.error||('HTTP '+r.status);status(tr('err')+': '+m,'err');throw new Error(m)}
   return j;
 }
-function setState(s){S=s;if(sel&&!s.doc.clips.some(c=>c.id===sel))sel=null;draw();updatePreview();drawMixer();}
+function setState(s){S=s;if(sel&&!s.doc.clips.some(c=>c.id===sel))sel=null;draw();updatePreview();drawMixer();doubleCheck(s);}
 function trackOf(tid){return S.doc.tracks.find(t=>t.id===tid)}
 function clipOf(cid){return S.doc.clips.find(c=>c.id===cid)}
 function mediaOf(mid){return S.doc.media[mid]||{path:'?',kind:'video',dur:0}}
@@ -747,6 +751,25 @@ function drawSafe(){
     ${box({t:0,b:0,l:0,r:0},'frame','#5A7D84')}
     ${box({t:s.t,b:s.b,l:s.l,r:s.r},'safe','#8FD6C4')}
     ${box({t:0.14,b:0.26,l:0.08,r:0.18},'caption/UI','#FF8A70')}</div>`;
+}
+
+// ---- the same sound twice: a warning with the usual fix ----
+let doublePair=null;
+function doubleCheck(s){
+  const d=(s&&s.doubles)||[];
+  doublePair=d[0]||null;
+  if(doublePair){
+    $('doubleText').textContent='الصوت هيتضاعف: نفس الميديا على مسار فيديو ومسار صوت في نفس الوقت (من '+doublePair.from+' لـ '+doublePair.to+' ثانية). ده بيطلّع الصوت أعلى بحوالي ٣ dB.';
+    $('doubleWarn').style.display='block';
+  } else {$('doubleWarn').style.display='none'}
+}
+async function doubleFix(){
+  if(!doublePair)return;
+  try{
+    // the sound already comes from the video clip, so the extra audio clip is the one to remove
+    const s=await api('/api/timeline/op',{op:'delete',args:{cid:doublePair.audio}});
+    setState(s);toast(tr('done'));
+  }catch(e){}
 }
 
 // ---- first run: a short welcome that shows once ----

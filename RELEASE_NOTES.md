@@ -1,3 +1,17 @@
+# v0.63.0
+
+## English
+- Warning for doubled sound: when the same media sits on a video track and an audio track at the same time, the editor now says so in the panel, names the range, and says the sound will come out about 3 dB louder. It is a warning, never a block, and it suggests the fix: the extra audio clip is the one to remove, because the picture clip already carries its own sound.
+- The check that made it: `scripts/check_audio_double_warning.py` 7 of 7 with real clicks. One copy raises nothing, the same media on both tracks is flagged, the warning names the range, pressing the button removes the duplicate, the picture clip stays, and the warning disappears.
+- `tests/test_timeline.py` gained two cases for the detection (same media, different media, non-overlapping times).
+- Not changed: the render mixes exactly as before. A user who wants the second copy keeps it; they have just been told what it does.
+
+## العربية
+- **تحذير الصوت المتضاعف:** لما نفس الميديا تبقى على مسار فيديو ومسار صوت في نفس الوقت، المحرر بقى يقول كده في اللوحة، ويسمّي المدى، ويقول إن الصوت هيطلع أعلى بحوالي ٣ dB. تحذير مش منع، وبيقترح الحل: النسخة الصوتية هي اللي تتشال، لأن كليب الفيديو شايل صوته أصلاً.
+- الفحص: `scripts/check_audio_double_warning.py` ٧ من ٧ بضغطات حقيقية. نسخة واحدة مش بتطلّع تحذير، ونفس الميديا على المسارين بتتعلّم، والتحذير بيسمّي المدى، والزرار بيشيل النسخة المكرّرة، وكليب الصورة بيفضل، والتحذير بيختفي.
+- `tests/test_timeline.py` فيه تستين جداد للكشف (نفس الميديا، ميديا مختلفة، وأوقات مش متداخلة).
+- اللي متغيّرش: الرندر بيخلط زي ما هو. اللي عايز النسخة التانية بيسيبها؛ بس بقى عارف هي بتعمل إيه.
+
 # v0.62.3
 
 ## English

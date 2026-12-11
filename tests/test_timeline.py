@@ -346,3 +346,27 @@ def test_deleting_or_splitting_one_side_carries_the_other():
     T.move(doc, v, 7.0)
     assert T.clip_of(doc, a)["start"] == pytest.approx(1.0)
     assert T.check(doc) == []
+
+
+def test_audio_doubles_flags_the_same_media_on_two_tracks():
+    from o1montage import timeline as T
+    d = T.new(1080, 1920, 30)
+    m = T.add_media(d, "/tmp/x.mp4", "video", 10.0)
+    v = T.add_clip(d, "V1", m, 0.0, 0.0, 5.0)
+    assert T.audio_doubles(d) == []          # one copy: the picture carries its own sound
+    a = T.add_clip(d, "A1", m, 0.0, 0.0, 5.0)
+    got = T.audio_doubles(d)
+    assert len(got) == 1 and got[0]["video"] == v and got[0]["audio"] == a
+    assert got[0]["from"] == 0.0 and got[0]["to"] == 5.0
+
+
+def test_audio_doubles_ignores_other_media_and_other_times():
+    from o1montage import timeline as T
+    d = T.new(1080, 1920, 30)
+    m1 = T.add_media(d, "/tmp/a.mp4", "video", 10.0)
+    m2 = T.add_media(d, "/tmp/b.mp4", "video", 10.0)
+    T.add_clip(d, "V1", m1, 0.0, 0.0, 5.0)
+    T.add_clip(d, "A1", m2, 0.0, 0.0, 5.0)     # a different file: fine
+    assert T.audio_doubles(d) == []
+    T.add_clip(d, "A1", m1, 6.0, 0.0, 4.0)     # the same file, but after the picture ends
+    assert T.audio_doubles(d) == []

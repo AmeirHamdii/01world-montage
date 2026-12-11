@@ -102,6 +102,7 @@ class Studio:
                     "dirty": bool(self.sess.dirty), "history": self.sess.history()[-8:],
                     "snap": [round(x, 3) for x in T.snap_points(doc)],
                     "recovery": self.recovery is not None,
+                    "doubles": T.audio_doubles(doc),
                     "saved": saved(self.work)}
 
     def snap(self, t, tol=0.1, skip=()) -> float:

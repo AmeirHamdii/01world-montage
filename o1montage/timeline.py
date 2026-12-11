@@ -726,6 +726,25 @@ def set_chroma(doc, cid, on=False, color="green", similarity=0.12, blend=0.05):
 XFADE_KINDS = ("dissolve",)
 
 
+def audio_doubles(doc) -> list:
+    """Clips that would play the same sound twice: the same media on a video track and an audio track at the same
+    time. The render mixes both, so the sound comes out about 3 dB louder than the picture's own sound. A warning,
+    never a block: linking the two clips is the usual fix."""
+    tracks = {t["id"]: t for t in doc["tracks"]}
+    out = []
+    vids = [c for c in doc["clips"] if tracks.get(c["track"], {}).get("kind") == "video"]
+    auds = [c for c in doc["clips"] if tracks.get(c["track"], {}).get("kind") == "audio"]
+    for v in vids:
+        for a in auds:
+            if a["media"] != v["media"]:
+                continue
+            if a["start"] < clip_end(v) - EPS and clip_end(a) > v["start"] + EPS:
+                out.append({"video": v["id"], "audio": a["id"], "media": v["media"],
+                            "from": round(max(a["start"], v["start"]), 3),
+                            "to": round(min(clip_end(a), clip_end(v)), 3)})
+    return out
+
+
 def xfade_pair(doc, cid):
     """The next clip this clip dissolves into, or None. It has to start exactly where this one ends, on the same track."""
     c = _clip(doc, cid)
