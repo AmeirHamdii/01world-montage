@@ -1,3 +1,13 @@
+# v0.58.1
+
+## English
+- Ask the agent can now be given files by name: "اعمل ريل ٦ ثواني من b.mp4 بس" uses only that file, and naming two files uses them in the order the request mentions them. A request that names nothing still uses the whole project.
+- `tests/test_agent_build.py` 9 of 9, `scripts/check_agent_build.py` 9 of 9 with real clicks: the second request in the same session leaves one clip of 6.0 seconds.
+
+## العربية
+- «اسأل الوكيل» بقى يفهم أسماء الملفات: «اعمل ريل ٦ ثواني من b.mp4 بس» بياخد الملف ده لوحده، ولو سمّيت ملفين بياخدهم بترتيب ذكرهم. ولو مسمّيتش حاجة بياخد المشروع كله.
+- `tests/test_agent_build.py` ٩ من ٩، و`scripts/check_agent_build.py` ٩ من ٩ بضغطات حقيقية: الطلب التاني في نفس الجلسة ساب مقطع واحد ٦.٠ ثانية.
+
 # v0.58.0
 
 ## English

@@ -47,3 +47,21 @@ def test_build_gives_an_editable_timeline_with_dissolves():
 def test_no_media_is_refused():
     with pytest.raises(A.PlanError):
         A.build([], "ريل ١٠ ثانية")
+
+
+def test_a_request_can_name_its_files_in_order():
+    req = "اعمل ريل ١٠ ثواني من c.mp4 و a.mp4"
+    p = A.plan(files(), req)
+    assert [c["path"].split("/")[-1] for c in p["cuts"]] == ["c.mp4", "a.mp4"]
+    assert p["order"] == "named"
+
+
+def test_naming_one_file_leaves_the_others_out():
+    p = A.plan(files(), "ريل ٦ ثواني من b بس")
+    assert [c["path"].split("/")[-1] for c in p["cuts"]] == ["b.mp4"]
+    assert p["duration"] <= 6.05
+
+
+def test_a_request_without_names_still_uses_everything():
+    p = A.plan(files(), "ريل ٢١ ثانية")
+    assert len(p["cuts"]) == 3 and p["order"] == "name"

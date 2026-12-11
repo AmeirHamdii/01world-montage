@@ -86,6 +86,15 @@ def main():
             check("the length is close to the ten seconds asked for", 8.5 <= state["duration"] <= 10.6, f"{state['duration']}s")
             check("it can be undone like any edit", state["can_undo"] is True)
             check("a dissolve joins the two clips", any(c.get("xfade") for c in doc["clips"]))
+            # a second request that names one file only
+            page.fill("#askText", "اعمل ريل ٦ ثواني من b.mp4 بس")
+            page.click("#askGo")
+            page.wait_for_timeout(1200)
+            state2 = get(base + "/api/timeline")
+            names = [m for m in state2["doc"]["media"].values()]
+            check("naming one file keeps only that file", len(state2["doc"]["clips"]) == 1,
+                  f"{len(state2['doc']['clips'])} clips, media {len(names)}")
+            check("the named cut is the one asked for", abs(state2["duration"] - 6.0) <= 0.4, f"{state2['duration']}s")
             page.evaluate("document.querySelector('#askOut').scrollIntoView({block:'center'})")
             page.wait_for_timeout(300)
             page.screenshot(path=str(shots / "m7_agent_build.png"))

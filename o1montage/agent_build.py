@@ -43,13 +43,32 @@ def parse(request: str) -> dict:
     return {"seconds": secs, "shape": shape, "order": order, "dissolve": dissolve}
 
 
+def named(files: list[dict], request: str) -> list[dict]:
+    """The files the request calls by name, in the order the request mentions them. Empty when it names none."""
+    txt = (request or "").translate(AR_DIGITS).lower()
+    hits = []
+    for f in files:
+        stem = Path(f["path"]).stem.lower()
+        full = Path(f["path"]).name.lower()
+        pos = min([p for p in (txt.find(full), txt.find(stem)) if p >= 0], default=-1)
+        if pos >= 0:
+            hits.append((pos, f))
+    return [f for _, f in sorted(hits, key=lambda h: h[0])]
+
+
 def plan(files: list[dict], request: str) -> dict:
     """The cut list: which source, how much of its head, where it starts, and where the dissolves fall."""
     p = parse(request)
     usable = [f for f in files if f.get("kind") in ("video", "image") and float(f.get("dur") or 0) > 0.05]
+    chosen = named(usable, request)
+    if chosen:
+        usable = chosen
+        p["order"] = "named"
     if not usable:
         raise PlanError("مفيش ميديا صالحة في المشروع")
-    if p["order"] == "random":
+    if p["order"] == "named":
+        pass
+    elif p["order"] == "random":
         import random
         usable = list(usable)
         random.Random(len(usable)).shuffle(usable)
