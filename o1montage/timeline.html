@@ -310,6 +310,12 @@ video{width:100%;border-radius:8px;margin-top:8px;background:#000}
         <div id="lookList" style="font-size:11px;margin-top:6px"></div>
       </div>
       <div class="card" style="margin-top:8px">
+        <div style="font-size:11px;color:var(--mut);margin-bottom:4px">اسأل الوكيل</div>
+        <textarea id="askText" rows="2" placeholder="مثال: اعمل ريل ٣٠ ثانية من الميديا اللي في المشروع" style="width:100%;font-size:11px"></textarea>
+        <div class="row" style="margin-top:4px"><button class="btn pri" id="askGo" onclick="askAgent()">ابنِ المونتاج</button></div>
+        <div id="askOut" style="font-size:11px;margin-top:6px;color:var(--mut)"></div>
+      </div>
+      <div class="card" style="margin-top:8px">
         <div style="font-size:11px;color:var(--mut);margin-bottom:4px">معمل نسخ الإعلان</div>
         <div class="row"><button class="btn" id="varMake" onclick="variantsMake()">اعمل ١٠ نسخ</button></div>
         <div id="varList" style="font-size:11px;margin-top:6px"></div>
@@ -722,6 +728,21 @@ function drawSafe(){
     ${box({t:0,b:0,l:0,r:0},'frame','#5A7D84')}
     ${box({t:s.t,b:s.b,l:s.l,r:s.r},'safe','#8FD6C4')}
     ${box({t:0.14,b:0.26,l:0.08,r:0.18},'caption/UI','#FF8A70')}</div>`;
+}
+
+// ---- ask the agent: a request in words becomes an editable timeline, not a video ----
+async function askAgent(){
+  const b=$('askGo');b.disabled=true;
+  try{
+    const r=await (await fetch('/api/agent/build',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({request:$('askText').value})})).json();
+    if(r&&r.doc){setState(r);
+      const rows=r.summary||[];
+      $('askOut').innerHTML=`<div style="color:#8FD6C4">${rows.length} مقطع · ${r.duration} ثانية · ${r.doc.settings.w}x${r.doc.settings.h}</div>`+
+        rows.map(x=>`<div style="padding:1px 0">${x.replace(/[<>&]/g,'')}</div>`).join('');
+      toast(tr('done'))}
+    else if(r&&r.error){$('askOut').textContent=r.error}
+  }catch(e){}
+  b.disabled=false;
 }
 
 // ---- ad variants: ten cuts of the same timeline, each named, with a comparison chart ----

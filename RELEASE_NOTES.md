@@ -1,3 +1,19 @@
+# v0.57.0
+
+## English
+- Ask the agent (M7, first piece): a panel takes a request in plain Arabic and builds an editable timeline from the media already in the project. The result is a timeline the user can cut, retime and re-grade, not a rendered video, and it arrives as one undoable step.
+- The request is read for the length ("٣٠ ثانية", "45 sec", "دقيقة"), the shape (reel vertical by default, or landscape for YouTube), the order (by file name, or random), and whether the cuts dissolve or hard cut.
+- The panel then lists what it built: each source file with the range it was given, the total length and the frame size.
+- `tests/test_agent_build.py` 6 of 6. `scripts/check_agent_build.py` 7 of 7 with real clicks: a typed request gives two clips, in order, a 1080x1920 frame, 9.7 seconds against the ten asked for, a dissolve joining them, and an undo step.
+- Not done yet in M7: the plugins surface, the optional translation, and reading a request that names files rather than the whole project.
+
+## العربية
+- **اسأل الوكيل (M7، أول جزء):** بانل بياخد طلب بالعربي وبيبني تايم لاين قابل للتعديل من الميديا اللي في المشروع. الناتج تايم لاين تقدر تقصّه وتغيّر توقيته وتصحّح لونه، مش فيديو مرندر، وبييجي كخطوة واحدة تقدر ترجع عنها.
+- الطلب بيتقري فيه: المدة («٣٠ ثانية»، «45 sec»، «دقيقة»)، والشكل (ريل رأسي افتراضي، أو عرضي ليوتيوب)، والترتيب (باسم الملف أو عشوائي)، وهل القطع بانتقال ولا قطع مباشر.
+- البانل بعدها بيعرض اللي اتعمل: كل ملف والمدى اللي خده، والمدة الكلية، ومقاس الفريم.
+- `tests/test_agent_build.py` ٦ من ٦. `scripts/check_agent_build.py` ٧ من ٧ بضغطات حقيقية: طلب مكتوب طلّع مقطعين بالترتيب، ومقاس 1080x1920، و٩.٧ ثانية مقابل العشرة المطلوبة، وانتقال بينهم، وخطوة تراجع.
+- لسه في M7: واجهة الإضافات (Plugins)، والترجمة الاختيارية، وقراءة طلب بيسمّي ملفات بدل المشروع كله.
+
 # v0.56.1
 
 ## English

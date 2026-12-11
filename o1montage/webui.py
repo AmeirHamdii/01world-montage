@@ -301,6 +301,19 @@ class H(BaseHTTPRequestHandler):
                 if u.path.endswith("save"):
                     return self._send(200, projects.save(b["name"], b.get("state") or {}, WORK))
                 return self._send(200, {"deleted": projects.delete(b["name"], WORK)})
+            if u.path == "/api/agent/build":
+                from . import agent_build as AB
+                b = json.loads(raw or b"{}")
+                st = studio()
+                files = [{"path": m["path"], "kind": m["kind"], "dur": float(m.get("dur") or 0)}
+                         for m in st.sess.doc.get("media", {}).values()]
+                made = AB.build(files, b.get("request") or "")
+                with st.lock:
+                    st.sess.do(st._replace, made["doc"], label="agent_build")
+                    st._maybe_autosave()
+                out = st.state()
+                out.update({"summary": made["summary"], "plan": made["plan"]})
+                return self._send(200, out)
             if u.path == "/api/variants/make":
                 from . import ad_variants as AV
                 b = json.loads(raw or b"{}")
