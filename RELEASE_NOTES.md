@@ -1,3 +1,19 @@
+# v0.60.1
+
+## English
+- The translation size shown in the panel is now the real one, and the engine changed because the first one was far too heavy. argostranslate pulls PyTorch and the CUDA libraries with it: a measured `pip download` of it came to **3.1 GB** of wheels. That is not something to ask anyone to install for a subtitle helper.
+- The engine is now CTranslate2 plus sentencepiece, which are small and run offline, and the model is the same free Argos Arabic-to-English model. Real numbers read live: the model is 81,869,670 bytes (82 MB) and the engine wheel this machine takes is about 30 MB, so the panel shows **112 MB** in total, once.
+- The stanza tokenizer inside the model package is not used: captions are already short lines, so the model is called line by line.
+- The check no longer shows a made-up size. `scripts/check_translation.py` 8 of 8, `tests/test_translate.py` 7 of 7, including a test that the engine size is the one wheel this machine would take and not every build on PyPI.
+- Honest about quality: this free model is rough on Egyptian Arabic ("إزيك يا أمير" comes out as "Ezeki, Prince"). It is a helper for a first pass, not a replacement for a human pass.
+
+## العربية
+- **الحجم اللي في البانل بقى هو الحجم الحقيقي، والمحرّك اتغيّر لأن الأول كان تقيل جدًا.** argostranslate بينزّل معاه PyTorch ومكتبات CUDA: قياس `pip download` طلع **٣.١ جيجا** ويلز. ده مش حاجة تطلبها من حد عشان مساعدة في الترجمة.
+- المحرّك بقى CTranslate2 + sentencepiece (صغيرين وبيشتغلوا أوفلاين)، والموديل هو نفسه موديل Argos المجاني عربي→إنجليزي. الأرقام الحقيقية المقروءة: الموديل 81,869,670 بايت (٨٢ ميجا) وويل المحرّك اللي الجهاز بياخده حوالي ٣٠ ميجا، فالبانل بيعرض **١١٢ ميجا** مرة واحدة.
+- توكنيزر stanza اللي جوه الباكدج مش مستخدم: الكابشن أصلاً سطور قصيرة، فالموديل بيتنادى سطر سطر.
+- الفحص مبقاش يعرض رقم من عندي. `scripts/check_translation.py` ٨ من ٨، و`tests/test_translate.py` ٧ من ٧، وفيهم تست إن حجم المحرّك هو الويل اللي الجهاز بياخده مش كل البيلدات على PyPI.
+- **بصراحة عن الجودة:** الموديل المجاني ده ضعيف في العامية المصرية («إزيك يا أمير» بتطلع "Ezeki, Prince"). هو مساعد لنسخة أولى، مش بديل عن مراجعة بشرية.
+
 # v0.60.0
 
 ## English

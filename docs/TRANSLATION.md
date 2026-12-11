@@ -1,7 +1,10 @@
 # Optional translation (M7)
 
-The plan asks for optional translation and says to confirm a free tool first. Confirmed: `argostranslate` is free
-(Apache-2.0, on PyPI) and runs offline once its language models are on the machine.
+The plan asks for optional translation and says to confirm a free tool first.
+
+**Measured 11 Dec 2026:** `argostranslate` is free but pulls PyTorch and the CUDA libraries: `pip download` came to
+3.1 GB of wheels. Rejected. The engine is now **CTranslate2 + sentencepiece** (~30 MB) with the same free Argos
+Arabic-to-English model (81,869,670 bytes). Total first download: about 112 MB, once.
 
 ## Rules set by Amir through main, 11 Dec 2026
 - Nothing large goes in the repo. The language models are **not** shipped and not committed: no hundreds of megabytes
